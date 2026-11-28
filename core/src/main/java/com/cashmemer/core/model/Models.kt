@@ -13,7 +13,10 @@ enum class PaymentType(val label: String) {
     GOOGLE_WALLET("Google Wallet"),
     GOOGLE_PAY("Google Pay"),
     KLARNA("Klarna"),
-    PAY_PAK("PayPak");
+    PAY_PAK("PayPak"),
+    EASYPAISA("Easypaisa"),
+    JAZZCASH("JazzCash"),
+    CREDIT("Credit");
 
     companion object {
         fun from(raw: String?): PaymentType =
@@ -33,6 +36,8 @@ enum class PaymentType(val label: String) {
                 "GOOGLEWALLET" in text -> GOOGLE_WALLET
                 "KLARNA" in text -> KLARNA
                 "PAYPAK" in text -> PAY_PAK
+                "EASYPAISA" in text -> EASYPAISA
+                "JAZZCASH" in text -> JAZZCASH
                 listOf("BANK", "TRANSFER", "IBFT", "ACCOUNT").any { it in text } -> BANK_TRANSFER
                 listOf("EASYPAISA", "JAZZCASH", "SADAPAY", "NAYAPAY", "WALLET", "MOBILE").any { it in text } ->
                     MOBILE_WALLET
@@ -54,6 +59,8 @@ enum class ReceiptCategory(val label: String) {
     UTILITIES("Utilities"),
     SERVICES("Services"),
     MEDICAL("Medical"),
+    TRAVEL("Travel"),
+    EDUCATION("Education"),
     OTHER("Other");
 
     companion object {

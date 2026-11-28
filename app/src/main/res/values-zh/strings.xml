@@ -552,4 +552,9 @@
     <string name="accent_blue">蓝色</string>
     <string name="accent_red">红色</string>
     <string name="accent_yellow">黄色</string>
+    <string name="pay_easypaisa">Easypaisa</string>
+    <string name="pay_jazzcash">JazzCash</string>
+    <string name="pay_credit">赊账</string>
+    <string name="cat_travel">出行</string>
+    <string name="cat_education">教育</string>
 </resources>

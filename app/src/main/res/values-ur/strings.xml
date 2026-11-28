@@ -600,4 +600,9 @@
     <string name="accent_blue">نیلا</string>
     <string name="accent_red">سرخ</string>
     <string name="accent_yellow">پیلا</string>
+    <string name="pay_easypaisa">ایزی پیسہ</string>
+    <string name="pay_jazzcash">جاز کیش</string>
+    <string name="pay_credit">ادھار</string>
+    <string name="cat_travel">سفر</string>
+    <string name="cat_education">تعلیم</string>
 </resources>

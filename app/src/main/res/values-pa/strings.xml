@@ -559,4 +559,9 @@
     <string name="accent_blue">ਨੀਲਾ</string>
     <string name="accent_red">ਲਾਲ</string>
     <string name="accent_yellow">ਪੀਲਾ</string>
+    <string name="pay_easypaisa">Easypaisa</string>
+    <string name="pay_jazzcash">JazzCash</string>
+    <string name="pay_credit">ਉਧਾਰ</string>
+    <string name="cat_travel">ਸਫ਼ਰ</string>
+    <string name="cat_education">ਸਿੱਖਿਆ</string>
 </resources>

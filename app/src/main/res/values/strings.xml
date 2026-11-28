@@ -610,4 +610,9 @@
     <string name="accent_blue">Blue</string>
     <string name="accent_red">Red</string>
     <string name="accent_yellow">Yellow</string>
+    <string name="pay_easypaisa">Easypaisa</string>
+    <string name="pay_jazzcash">JazzCash</string>
+    <string name="pay_credit">Credit</string>
+    <string name="cat_travel">Travel</string>
+    <string name="cat_education">Education</string>
 </resources>

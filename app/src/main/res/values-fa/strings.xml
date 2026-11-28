@@ -558,4 +558,9 @@
     <string name="accent_blue">آبی</string>
     <string name="accent_red">قرمز</string>
     <string name="accent_yellow">زرد</string>
+    <string name="pay_easypaisa">Easypaisa</string>
+    <string name="pay_jazzcash">JazzCash</string>
+    <string name="pay_credit">نسیه</string>
+    <string name="cat_travel">سفر</string>
+    <string name="cat_education">آموزش</string>
 </resources>

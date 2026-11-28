@@ -553,4 +553,9 @@
     <string name="accent_blue">الأزرق</string>
     <string name="accent_red">الأحمر</string>
     <string name="accent_yellow">الأصفر</string>
+    <string name="pay_easypaisa">Easypaisa</string>
+    <string name="pay_jazzcash">JazzCash</string>
+    <string name="pay_credit">آجل</string>
+    <string name="cat_travel">السفر</string>
+    <string name="cat_education">التعليم</string>
 </resources>

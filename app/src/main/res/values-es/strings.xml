@@ -556,4 +556,9 @@
     <string name="accent_blue">Azul</string>
     <string name="accent_red">Rojo</string>
     <string name="accent_yellow">Amarillo</string>
+    <string name="pay_easypaisa">Easypaisa</string>
+    <string name="pay_jazzcash">JazzCash</string>
+    <string name="pay_credit">Crédito</string>
+    <string name="cat_travel">Viajes</string>
+    <string name="cat_education">Educación</string>
 </resources>

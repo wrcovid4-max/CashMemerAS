@@ -557,4 +557,9 @@
     <string name="accent_blue">藍色</string>
     <string name="accent_red">紅色</string>
     <string name="accent_yellow">黃色</string>
+    <string name="pay_easypaisa">Easypaisa</string>
+    <string name="pay_jazzcash">JazzCash</string>
+    <string name="pay_credit">賒賬</string>
+    <string name="cat_travel">出行</string>
+    <string name="cat_education">教育</string>
 </resources>

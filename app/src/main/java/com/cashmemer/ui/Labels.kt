@@ -28,6 +28,9 @@ val PaymentType.labelRes: Int
         PaymentType.GOOGLE_PAY -> R.string.pay_google_pay
         PaymentType.KLARNA -> R.string.pay_klarna
         PaymentType.PAY_PAK -> R.string.pay_paypak
+        PaymentType.EASYPAISA -> R.string.pay_easypaisa
+        PaymentType.JAZZCASH -> R.string.pay_jazzcash
+        PaymentType.CREDIT -> R.string.pay_credit
     }
 
 @get:StringRes
@@ -40,6 +43,8 @@ val ReceiptCategory.labelRes: Int
         ReceiptCategory.UTILITIES -> R.string.cat_utilities
         ReceiptCategory.SERVICES -> R.string.cat_services
         ReceiptCategory.MEDICAL -> R.string.cat_medical
+        ReceiptCategory.TRAVEL -> R.string.cat_travel
+        ReceiptCategory.EDUCATION -> R.string.cat_education
         ReceiptCategory.OTHER -> R.string.cat_other
     }
 
