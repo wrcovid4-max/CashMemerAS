@@ -6,7 +6,7 @@ import android.media.MediaPlayer
 import android.media.SoundPool
 import com.cashmemer.R
 
-/** Short spooky sound effects. Turned on and off by the App sounds setting. */
+/** Short spooky sound effects and the optional Halloween background track. */
 object AppSounds {
     enum class Kind(val resId: Int) {
         WHOOSH(R.raw.ghost_whoosh),
@@ -20,34 +20,78 @@ object AppSounds {
     private var pool: SoundPool? = null
     private val ids = mutableMapOf<Kind, Int>()
 
-    /** The background track (the cellar stairs), looping quietly while the app is open. */
+    /** Background track; kept prepared while the Activity is alive and looped at a low level. */
     private var music: MediaPlayer? = null
 
+    private val musicAttributes: AudioAttributes
+        get() = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_MEDIA)
+            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+            .build()
+
+    @Synchronized
     fun startMusic(context: Context) {
         if (!enabled) return
-        val player = music ?: MediaPlayer.create(context.applicationContext, R.raw.the_cellar_stairs)
-            ?.also {
-                it.isLooping = true
-                it.setVolume(0.35f, 0.35f)
-                music = it
-            } ?: return
-        if (!player.isPlaying) player.start()
-    }
 
-    fun pauseMusic() {
-        music?.takeIf { it.isPlaying }?.pause()
-    }
+        val player = music ?: runCatching {
+            MediaPlayer.create(
+                context.applicationContext,
+                R.raw.the_cellar_stairs,
+                musicAttributes,
+                0,
+            )
+        }.getOrNull()?.also { created ->
+            created.isLooping = true
+            created.setVolume(0.35f, 0.35f)
+            created.setOnErrorListener { failed, _, _ ->
+                synchronized(this) {
+                    if (music === failed) music = null
+                }
+                runCatching { failed.release() }
+                true
+            }
+            music = created
+        } ?: return
 
-    fun resumeMusic() {
-        if (enabled) music?.takeIf { !it.isPlaying }?.start()
-    }
-
-    fun stopMusic() {
-        music?.let {
-            it.stop()
-            it.release()
+        // startMusic may run after onResume or while the Activity is already resumed.
+        runCatching {
+            if (!player.isPlaying) player.start()
+        }.onFailure {
+            if (music === player) music = null
+            runCatching { player.release() }
         }
+    }
+
+    @Synchronized
+    fun pauseMusic() {
+        val player = music ?: return
+        runCatching {
+            if (player.isPlaying) player.pause()
+        }
+    }
+
+    @Synchronized
+    fun resumeMusic() {
+        if (!enabled) return
+        val player = music ?: return
+        runCatching {
+            if (!player.isPlaying) player.start()
+        }.onFailure {
+            if (music === player) music = null
+            runCatching { player.release() }
+        }
+    }
+
+    @Synchronized
+    fun stopMusic() {
+        val player = music
         music = null
+        if (player != null) {
+            runCatching {
+                if (player.isPlaying) player.stop()
+            }
+            runCatching { player.release() }
+        }
     }
 
     fun play(context: Context, kind: Kind) {
