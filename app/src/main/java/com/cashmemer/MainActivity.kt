@@ -53,8 +53,10 @@ class MainActivity : AppCompatActivity() {
         setContent {
             val settings by settingsFlow.collectAsState(initial = AppSettings())
             LaunchedEffect(settings.appSounds) {
-                com.cashmemer.audio.AppSounds.enabled = Holiday.HALLOWEEN
-                if (Holiday.HALLOWEEN) {
+                // Halloween styling is enabled for CashMemerAS. Sound remains independently
+                // controlled by the user's existing App Sounds setting.
+                com.cashmemer.audio.AppSounds.enabled = Holiday.HALLOWEEN && settings.appSounds
+                if (Holiday.HALLOWEEN && settings.appSounds) {
                     com.cashmemer.audio.AppSounds.startMusic(this@MainActivity)
                 } else {
                     com.cashmemer.audio.AppSounds.stopMusic()
