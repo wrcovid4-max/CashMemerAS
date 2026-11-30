@@ -99,20 +99,26 @@ class CashMemerRepository private constructor(context: Context) {
 
     /** Applies newer cloud products by the existing Android numeric primary key. */
     suspend fun mergeProducts(remote: List<Product>): Int {
-        val local = products.allOnce()
-        val bySyncId = local.associateBy { it.syncId }
-        val byLegacyId = local.associateBy { it.id }
+        val bySyncId = products.allOnce().associateBy { it.syncId }.toMutableMap()
+        val byLegacyId = products.allOnce().associateBy { it.id }.toMutableMap()
         var changed = 0
         for (incoming in remote) {
             if (incoming.syncId.isBlank()) continue
-            val existing = bySyncId[incoming.syncId] ?: incoming.id.takeIf { it > 0L }?.let { byLegacyId[it] }
+            val existing = bySyncId[incoming.syncId]
+                ?: incoming.id.takeIf { it > 0L }?.let { byLegacyId[it] }
             if (existing != null) {
                 if (incoming.updatedAt > existing.updatedAt) {
-                    products.upsert(incoming.copy(id = existing.id, syncId = existing.syncId))
+                    val merged = incoming.copy(id = existing.id, syncId = existing.syncId)
+                    products.upsert(merged)
+                    bySyncId[merged.syncId] = merged
+                    byLegacyId[merged.id] = merged
                     changed++
                 }
             } else {
-                products.upsert(incoming.copy(id = 0L))
+                val insertedId = products.upsert(incoming.copy(id = 0L))
+                val inserted = incoming.copy(id = insertedId)
+                bySyncId[inserted.syncId] = inserted
+                byLegacyId[inserted.id] = inserted
                 changed++
             }
         }
@@ -121,20 +127,26 @@ class CashMemerRepository private constructor(context: Context) {
 
     /** Shared UUIDs map iOS-created members onto stable local Room rows. */
     suspend fun mergeMembers(remote: List<Member>): Int {
-        val local = members.allOnce()
-        val bySyncId = local.associateBy { it.syncId }
-        val byLegacyId = local.associateBy { it.id }
+        val bySyncId = members.allOnce().associateBy { it.syncId }.toMutableMap()
+        val byLegacyId = members.allOnce().associateBy { it.id }.toMutableMap()
         var changed = 0
         for (incoming in remote) {
             if (incoming.syncId.isBlank()) continue
-            val existing = bySyncId[incoming.syncId] ?: incoming.id.takeIf { it > 0L }?.let { byLegacyId[it] }
+            val existing = bySyncId[incoming.syncId]
+                ?: incoming.id.takeIf { it > 0L }?.let { byLegacyId[it] }
             if (existing != null) {
                 if (incoming.updatedAt > existing.updatedAt) {
-                    members.upsert(incoming.copy(id = existing.id, syncId = existing.syncId))
+                    val merged = incoming.copy(id = existing.id, syncId = existing.syncId)
+                    members.upsert(merged)
+                    bySyncId[merged.syncId] = merged
+                    byLegacyId[merged.id] = merged
                     changed++
                 }
             } else {
-                members.upsert(incoming.copy(id = 0L))
+                val insertedId = members.upsert(incoming.copy(id = 0L))
+                val inserted = incoming.copy(id = insertedId)
+                bySyncId[inserted.syncId] = inserted
+                byLegacyId[inserted.id] = inserted
                 changed++
             }
         }
