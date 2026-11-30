@@ -77,7 +77,7 @@ object AppSounds {
 
     @Synchronized
     fun resumeMusic() {
-        if (!enabled || !Holiday.CHRISTMAS) return
+        if (!enabled || !Holiday.CHRISTMAS_MUSIC) return
         val player = music ?: return
         runCatching { if (!player.isPlaying) player.start() }.onFailure {
             if (music === player) music = null
