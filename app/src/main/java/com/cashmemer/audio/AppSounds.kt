@@ -41,10 +41,10 @@ object AppSounds {
                 R.raw.the_cellar_stairs,
                 musicAttributes,
                 0,
-            )
+            ) ?: MediaPlayer.create(context.applicationContext, R.raw.the_cellar_stairs)
         }.getOrNull()?.also { created ->
             created.isLooping = true
-            created.setVolume(0.35f, 0.35f)
+            created.setVolume(0.65f, 0.65f)
             created.setOnErrorListener { failed, _, _ ->
                 synchronized(this) {
                     if (music === failed) music = null
@@ -109,7 +109,7 @@ object AppSounds {
 
     private fun createPool(context: Context): SoundPool {
         val attributes = AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_GAME)
+            .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
             .build()
         val created = SoundPool.Builder().setMaxStreams(3).setAudioAttributes(attributes).build()
