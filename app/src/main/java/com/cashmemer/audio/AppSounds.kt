@@ -20,6 +20,7 @@ object AppSounds {
     private var pool: SoundPool? = null
     private val ids = mutableMapOf<Kind, Int>()
     private val loadedIds = mutableSetOf<Int>()
+    private val pendingIds = mutableSetOf<Int>()
 
     /** Background track; kept prepared while the Activity is alive and looped at a low level. */
     private var music: MediaPlayer? = null
@@ -98,7 +99,12 @@ object AppSounds {
     fun play(context: Context, kind: Kind) {
         if (!enabled) return
         val current = pool ?: createPool(context).also { pool = it }
-        ids[kind]?.takeIf { it in loadedIds }?.let { current.play(it, 0.8f, 0.8f, 1, 0, 1f) }
+        ids[kind]?.let { id ->
+            synchronized(this) {
+                if (id in loadedIds) current.play(id, 0.8f, 0.8f, 1, 0, 1f)
+                else pendingIds.add(id)
+            }
+        }
     }
 
     private fun createPool(context: Context): SoundPool {
@@ -108,9 +114,13 @@ object AppSounds {
             .build()
         val created = SoundPool.Builder().setMaxStreams(3).setAudioAttributes(attributes).build()
         loadedIds.clear()
+        pendingIds.clear()
         created.setOnLoadCompleteListener { soundPool, sampleId, status ->
             synchronized(this) {
-                if (status == 0) loadedIds.add(sampleId)
+                if (status == 0) {
+                    loadedIds.add(sampleId)
+                    if (pendingIds.remove(sampleId)) soundPool.play(sampleId, 0.8f, 0.8f, 1, 0, 1f)
+                }
             }
         }
         Kind.values().forEach { kind ->
