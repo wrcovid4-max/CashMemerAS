@@ -6,11 +6,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
-import com.cashmemer.ui.effects.AutumnLeaves
-import com.cashmemer.ui.effects.BatFlyer
-import com.cashmemer.ui.effects.HalloweenDecor
-import com.cashmemer.ui.effects.LaughingGhost
-import com.cashmemer.ui.effects.SpiderDrop
+import com.cashmemer.ui.effects.ChristmasSnowfall
+import com.cashmemer.ui.effects.SantaReindeerFlyby
+import com.cashmemer.ui.effects.ChristmasDecor
+import com.cashmemer.ui.effects.SantaRopeDrop
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Box
@@ -56,13 +55,11 @@ class MainActivity : AppCompatActivity() {
         setContent {
             val settings by settingsFlow.collectAsState(initial = AppSettings())
             LaunchedEffect(settings.appSounds) {
-                // Halloween styling is enabled for CashMemerAS. Sound remains independently
-                // controlled by the user's existing App Sounds setting.
-                com.cashmemer.audio.AppSounds.enabled = Holiday.HALLOWEEN && settings.appSounds
-                if (Holiday.HALLOWEEN && settings.appSounds) {
-                    com.cashmemer.audio.AppSounds.startMusic(this@MainActivity)
+                AppSounds.enabled = Holiday.CHRISTMAS && settings.appSounds
+                if (Holiday.CHRISTMAS && settings.appSounds) {
+                    AppSounds.startMusic(this@MainActivity)
                 } else {
-                    com.cashmemer.audio.AppSounds.stopMusic()
+                    AppSounds.stopMusic()
                 }
             }
             CashMemerTheme(themeMode = settings.themeMode) {
@@ -81,18 +78,12 @@ class MainActivity : AppCompatActivity() {
                             CashMemerApp(settings = settings)
                         }
                     }
-                    if (Holiday.HALLOWEEN) AutumnLeaves()
-                    if (Holiday.HALLOWEEN) BatFlyer()
-                    if (Holiday.HALLOWEEN) HalloweenDecor()
-                    if (Holiday.HALLOWEEN) SpiderDrop()
-                    // The laughing ghost is a tablet easter egg, as on iPad.
-                    if (Holiday.HALLOWEEN && LocalConfiguration.current.screenWidthDp >= 600) {
-                        LaughingGhost(
-                            Modifier
-                                .align(Alignment.BottomStart)
-                                .padding(16.dp)
-                                .size(200.dp),
-                        )
+                    if (Holiday.CHRISTMAS) ChristmasSnowfall()
+                    if (Holiday.CHRISTMAS) SantaReindeerFlyby()
+                    if (Holiday.CHRISTMAS) ChristmasDecor()
+                    // The Santa rope descent is a tablet easter egg, matching the iPad experience.
+                    if (Holiday.CHRISTMAS && LocalConfiguration.current.screenWidthDp >= 600) {
+                        SantaRopeDrop()
                     }
                 }
             }
@@ -101,16 +92,14 @@ class MainActivity : AppCompatActivity() {
 
     override fun onPause() {
         super.onPause()
-        com.cashmemer.audio.AppSounds.pauseMusic()
+        AppSounds.pauseMusic()
     }
 
     override fun onResume() {
         super.onResume()
-        // onResume can run before Compose's first LaunchedEffect. Read the
-        // persisted switch here too so the theme track always starts on return.
         lifecycleScope.launch {
             val settings = (application as CashMemerApplication).settingsStore.settings.first()
-            val shouldPlay = Holiday.HALLOWEEN && settings.appSounds
+            val shouldPlay = Holiday.CHRISTMAS && settings.appSounds
             AppSounds.enabled = shouldPlay
             if (shouldPlay) AppSounds.startMusic(this@MainActivity)
             else AppSounds.stopMusic()
@@ -124,7 +113,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun handleBarcodeIntent(intent: android.content.Intent?) {
         if (com.cashmemer.ui.receipts.ShortcutBus.handle(intent?.action)) {
-            intent?.action = null   // don't replay on a configuration change
+            intent?.action = null
             return
         }
         if (intent?.getBooleanExtra(BarcodeScanBus.EXTRA_OPEN_BARCODE, false) == true) {
@@ -137,10 +126,7 @@ class MainActivity : AppCompatActivity() {
     }
 }
 
-/**
- * Dark status bar icons on light backgrounds, light icons on dark ones. Without this,
- * Android keeps the system default, which is white icons on a light app.
- */
+/** Dark status bar icons on light backgrounds, light icons on dark ones. */
 @Composable
 private fun SystemBarIcons() {
     val view = LocalView.current
