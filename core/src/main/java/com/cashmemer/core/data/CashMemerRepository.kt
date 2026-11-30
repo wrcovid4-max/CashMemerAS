@@ -94,22 +94,46 @@ class CashMemerRepository private constructor(context: Context) {
 
     /** Applies newer cloud products by the existing Android numeric primary key. */
     suspend fun mergeProducts(remote: List<Product>): Int {
-        val localById = products.allOnce().associateBy { it.id }
-        val changed = remote.filter { incoming ->
-            incoming.id > 0L && (localById[incoming.id]?.let { incoming.updatedAt > it.updatedAt } ?: true)
+        val local = products.allOnce()
+        val bySyncId = local.associateBy { it.syncId }
+        val byLegacyId = local.associateBy { it.id }
+        var changed = 0
+        for (incoming in remote) {
+            if (incoming.syncId.isBlank()) continue
+            val existing = bySyncId[incoming.syncId] ?: byLegacyId[incoming.id.takeIf { it > 0L }]
+            if (existing != null) {
+                if (incoming.updatedAt > existing.updatedAt) {
+                    products.upsert(incoming.copy(id = existing.id, syncId = existing.syncId))
+                    changed++
+                }
+            } else {
+                products.upsert(incoming.copy(id = 0L))
+                changed++
+            }
         }
-        changed.forEach { products.upsert(it) }
-        return changed.size
+        return changed
     }
 
-    /** Applies newer cloud members by the existing Android numeric primary key. */
+    /** Shared UUIDs map iOS-created members onto stable local Room rows. */
     suspend fun mergeMembers(remote: List<Member>): Int {
-        val localById = members.allOnce().associateBy { it.id }
-        val changed = remote.filter { incoming ->
-            incoming.id > 0L && (localById[incoming.id]?.let { incoming.updatedAt > it.updatedAt } ?: true)
+        val local = members.allOnce()
+        val bySyncId = local.associateBy { it.syncId }
+        val byLegacyId = local.associateBy { it.id }
+        var changed = 0
+        for (incoming in remote) {
+            if (incoming.syncId.isBlank()) continue
+            val existing = bySyncId[incoming.syncId] ?: byLegacyId[incoming.id.takeIf { it > 0L }]
+            if (existing != null) {
+                if (incoming.updatedAt > existing.updatedAt) {
+                    members.upsert(incoming.copy(id = existing.id, syncId = existing.syncId))
+                    changed++
+                }
+            } else {
+                members.upsert(incoming.copy(id = 0L))
+                changed++
+            }
         }
-        changed.forEach { members.upsert(it) }
-        return changed.size
+        return changed
     }
 
     suspend fun saveProduct(product: Product): Long =
