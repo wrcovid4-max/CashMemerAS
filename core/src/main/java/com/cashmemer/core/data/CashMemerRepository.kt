@@ -92,6 +92,24 @@ class CashMemerRepository private constructor(context: Context) {
 
     suspend fun productByBarcode(barcode: String): Product? = products.byBarcode(barcode)
 
+    /** Applies newer cloud products by the existing Android numeric primary key. */
+    suspend fun mergeProducts(remote: List<Product>): Int = remote.count { incoming ->
+        if (incoming.id <= 0L) return@count false
+        val local = products.allOnce().firstOrNull { it.id == incoming.id }
+        val take = local == null || incoming.updatedAt > local.updatedAt
+        if (take) products.upsert(incoming)
+        take
+    }
+
+    /** Applies newer cloud members by the existing Android numeric primary key. */
+    suspend fun mergeMembers(remote: List<Member>): Int = remote.count { incoming ->
+        if (incoming.id <= 0L) return@count false
+        val local = members.allOnce().firstOrNull { it.id == incoming.id }
+        val take = local == null || incoming.updatedAt > local.updatedAt
+        if (take) members.upsert(incoming)
+        take
+    }
+
     suspend fun saveProduct(product: Product): Long =
         products.upsert(product.copy(updatedAt = System.currentTimeMillis()))
 
@@ -104,7 +122,7 @@ class CashMemerRepository private constructor(context: Context) {
 
     fun observeMembers(): Flow<List<Member>> = members.observeAll()
 
-    suspend fun saveMember(member: Member): Long = members.upsert(member)
+    suspend fun saveMember(member: Member): Long = members.upsert(member.copy(updatedAt = System.currentTimeMillis()))
 
     suspend fun deleteMember(member: Member) = members.delete(member)
 
