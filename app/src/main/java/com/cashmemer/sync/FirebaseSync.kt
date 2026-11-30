@@ -75,12 +75,15 @@ object FirebaseSync {
             val db = FirebaseFirestore.getInstance()
             val root = db.collection("users").document(uid)
 
-            val remoteReceipts = root.collection("receipts").get().await().toReceipts()
             val remoteProducts = root.collection("products").get().await().toProducts()
             val remoteMembers = root.collection("members").get().await().toMembers()
-            repository.mergeReceipts(remoteReceipts)
             repository.mergeProducts(remoteProducts)
             repository.mergeMembers(remoteMembers)
+            val membersNow = repository.allMembersOnce()
+            val memberIdBySyncId = membersNow.associate { it.syncId to it.id }
+            val memberSyncIdByLocalId = membersNow.associate { it.id to it.syncId }
+            val remoteReceipts = root.collection("receipts").get().await().toReceipts(memberIdBySyncId)
+            repository.mergeReceipts(remoteReceipts)
 
             val receipts = repository.allReceiptsOnce().filter { local ->
                 remoteReceipts.associate { it.id to it.updatedAt }[local.id]?.let { local.updatedAt > it } ?: true
@@ -94,7 +97,9 @@ object FirebaseSync {
                 memberStamps[local.syncId]?.let { local.updatedAt > it } ?: true
             }
 
-            writeAll(db, root.collection("receipts"), receipts) { it.id.toString() to it.toMap() }
+            writeAll(db, root.collection("receipts"), receipts) {
+                it.id.toString() to it.toMap(it.memberId?.let(memberSyncIdByLocalId::get))
+            }
             writeAll(db, root.collection("products"), products) { it.syncId to it.toMap() }
             writeAll(db, root.collection("members"), members) { it.syncId to it.toMap() }
             root.set(mapOf("lastSyncAt" to System.currentTimeMillis())).await()
@@ -114,32 +119,36 @@ object FirebaseSync {
             val db = FirebaseFirestore.getInstance()
             val root = db.collection("users").document(uid)
 
-            val remote = root.collection("receipts").get().await().toReceipts()
-            val applied = repository.mergeReceipts(remote)
             val remoteProducts = root.collection("products").get().await().toProducts()
             val remoteMembers = root.collection("members").get().await().toMembers()
             val productsApplied = repository.mergeProducts(remoteProducts)
             val membersApplied = repository.mergeMembers(remoteMembers)
+            val membersNow = repository.allMembersOnce()
+            val memberIdBySyncId = membersNow.associate { it.syncId to it.id }
+            val memberSyncIdByLocalId = membersNow.associate { it.id to it.syncId }
+
+            val remote = root.collection("receipts").get().await().toReceipts(memberIdBySyncId)
+            val applied = repository.mergeReceipts(remote)
 
             val remoteStamp = remote.associate { it.id to it.updatedAt }
             val receipts = repository.allReceiptsOnce().filter { local ->
                 remoteStamp[local.id]?.let { local.updatedAt > it } ?: true
             }
-            val productStamp = remoteProducts.associate { it.id to it.updatedAt }
+            val productStamp = remoteProducts.associate { it.syncId to it.updatedAt }
             val products = repository.allProductsOnce().filter { local ->
-                productStamp[local.id]?.let { local.updatedAt > it } ?: true
+                productStamp[local.syncId]?.let { local.updatedAt > it } ?: true
             }
-            val memberStamp = remoteMembers.associate { it.id to it.updatedAt }
+            val memberStamp = remoteMembers.associate { it.syncId to it.updatedAt }
             val members = repository.allMembersOnce().filter { local ->
-                memberStamp[local.id]?.let { local.updatedAt > it } ?: true
+                memberStamp[local.syncId]?.let { local.updatedAt > it } ?: true
             }
 
-            writeAll(db, root.collection("receipts"), receipts) { it.id to it.toMap() }
-            writeAll(db, root.collection("products"), products) { it.id to it.toMap() }
-            writeAll(db, root.collection("members"), members) { it.id to it.toMap() }
-
+            writeAll(db, root.collection("receipts"), receipts) {
+                it.id.toString() to it.toMap(it.memberId?.let(memberSyncIdByLocalId::get))
+            }
+            writeAll(db, root.collection("products"), products) { it.syncId to it.toMap() }
+            writeAll(db, root.collection("members"), members) { it.syncId to it.toMap() }
             root.set(mapOf("lastSyncAt" to System.currentTimeMillis())).await()
-
             applied + productsApplied + membersApplied + receipts.size + products.size + members.size
         }
     }
@@ -207,11 +216,12 @@ object FirebaseSync {
     // Written by hand rather than via Firestore's reflection-based toObject so
     // R8 cannot strip the field names in a release build.
 
-    private fun Receipt.toMap(): Map<String, Any?> = mapOf(
+    private fun Receipt.toMap(memberSyncId: String? = null): Map<String, Any?> = mapOf(
         "id" to id,
         "placeName" to placeName,
         "locationAddress" to locationAddress,
         "memberId" to memberId,
+        "memberID" to memberSyncId,
         "customerName" to customerName,
         "customerPhone" to customerPhone,
         "customerEmail" to customerEmail,
@@ -275,12 +285,12 @@ object FirebaseSync {
         "updatedAt" to updatedAt,
     )
 
-    private fun QuerySnapshot.toReceipts(): List<Receipt> = documents.map { doc ->
+    private fun QuerySnapshot.toReceipts(memberIdsBySyncId: Map<String, Long> = emptyMap()): List<Receipt> = documents.map { doc ->
         Receipt(
             id = doc.long("id"),
             placeName = doc.str("placeName"),
             locationAddress = doc.str("locationAddress"),
-            memberId = doc.getLong("memberId"),
+            memberId = doc.getLong("memberId") ?: doc.getString("memberID")?.let { memberIdsBySyncId[it] } ?: doc.getString("memberUuid")?.let { memberIdsBySyncId[it] },
             customerName = doc.str("customerName"),
             customerPhone = doc.str("customerPhone"),
             customerEmail = doc.str("customerEmail"),
@@ -351,8 +361,8 @@ object FirebaseSync {
             email = doc.str("email"),
             address = doc.str("address"),
             photoUri = doc.getString("photoUri"),
-            createdAt = doc.long("createdAt"),
-            updatedAt = doc.long("updatedAt").takeIf { it > 0L } ?: doc.long("createdAt"),
+            createdAt = doc.getTimestamp("createdAt")?.toDate()?.time ?: doc.long("createdAt"),
+            updatedAt = doc.getTimestamp("updatedAt")?.toDate()?.time ?: doc.long("updatedAt").takeIf { it > 0L } ?: doc.long("createdAt"),
         )
     }
 
