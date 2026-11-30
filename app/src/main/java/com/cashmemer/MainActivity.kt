@@ -27,6 +27,8 @@ import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -103,7 +105,15 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        com.cashmemer.audio.AppSounds.resumeMusic()
+        // onResume can run before Compose's first LaunchedEffect. Read the
+        // persisted switch here too so the theme track always starts on return.
+        lifecycleScope.launch {
+            val settings = (application as CashMemerApplication).settingsStore.settings.first()
+            val shouldPlay = Holiday.HALLOWEEN && settings.appSounds
+            AppSounds.enabled = shouldPlay
+            if (shouldPlay) AppSounds.startMusic(this@MainActivity)
+            else AppSounds.stopMusic()
+        }
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
