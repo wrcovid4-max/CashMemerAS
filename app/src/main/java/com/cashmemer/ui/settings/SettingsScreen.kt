@@ -254,8 +254,17 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun signOut(activityContext: Context) = launch {
-        FirebaseSync.signOut(getApplication<Application>())
+        val app = getApplication<Application>()
+        // Disconnect first so no later background operation can repopulate the
+        // local database after the user has explicitly logged out.
+        FirebaseSync.signOut(app)
+        repository.clearLocalData()
+        com.cashmemer.ui.receipts.DraftStore.clear(app)
+        com.cashmemer.ui.ai.AiChatHistory.clear(app)
+        BackupScheduler.disable(app)
+        store.resetToDefaults()
         GoogleAuth.signOut(activityContext, store)
+        com.cashmemer.audio.AppSounds.stopMusic()
         _message.value = str(R.string.msg_signed_out)
     }
 
