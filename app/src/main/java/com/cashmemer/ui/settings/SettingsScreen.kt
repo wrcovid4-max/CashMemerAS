@@ -210,26 +210,44 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     /** [activityContext] must be an Activity — the chooser needs a window. */
     fun signIn(activityContext: Context) = launch {
-        GoogleAuth.signInAndStore(activityContext, store)
+        GoogleAuth.signIn(activityContext)
             .onSuccess { account ->
-                // Trade the Google token for a Firebase session so Firestore
-                // rules can scope data to this user. Harmless when Firebase
-                // is not configured — sync just stays unavailable.
                 val app = getApplication<Application>()
-                if (FirebaseSync.isConfigured(app)) {
-                    FirebaseSync.authenticate(app, account.idToken)
-                        .onFailure { error ->
-                            _message.value = str(R.string.msg_sign_in_sync_failed_plain)
-                            return@onSuccess
-                        }
+                if (!FirebaseSync.isConfigured(app)) {
+                    _message.value = str(R.string.msg_no_google_services)
+                    return@onSuccess
                 }
-                _message.value = str(R.string.msg_signed_in_as, account.email)
+
+                // Do not persist a connected-account badge until Firebase has
+                // actually accepted the Google ID token and issued a Firebase UID.
+                FirebaseSync.authenticate(app, account.idToken)
+                    .onSuccess {
+                        store.setAccount(account.name, account.email, account.photoUrl)
+                        _syncing.value = true
+                        try {
+                            FirebaseSync.sync(app)
+                                .onSuccess { count ->
+                                    _message.value = str(R.string.msg_synced_records, count)
+                                }
+                                .onFailure { error ->
+                                    _message.value = FriendlyError.message(
+                                        app, error, R.string.msg_sync_failed
+                                    )
+                                }
+                        } finally {
+                            _syncing.value = false
+                        }
+                    }
+                    .onFailure { error ->
+                        _message.value = FriendlyError.message(
+                            app, error, R.string.msg_sign_in_sync_failed_plain
+                        )
+                    }
             }
             .onFailure { error ->
                 _message.value = when (error) {
                     is GoogleAuth.CancelledException -> null
-                    is GoogleAuth.NotConfiguredException ->
-                        str(R.string.msg_no_web_client_id)
+                    is GoogleAuth.NotConfiguredException -> str(R.string.msg_no_web_client_id)
                     else -> FriendlyError.message(getApplication<Application>(), error, R.string.msg_sign_in_failed)
                 }
             }
