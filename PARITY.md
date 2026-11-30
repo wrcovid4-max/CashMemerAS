@@ -13,6 +13,7 @@ Status after the parity pass. "Same" means both apps now behave the same way.
 | History: select, select all, bulk share, print, delete | Same (iOS shares one merged PDF) |
 | History: weekly summary with AI sentence | Same |
 | Mass Print Option (Page 1, Page 2, both) | Same (iOS applies it to bulk print and share) |
+| JSON backup and restore | Same: export and idempotent restore from a selected JSON file |
 | Languages | Same nine |
 
 ## Still different
