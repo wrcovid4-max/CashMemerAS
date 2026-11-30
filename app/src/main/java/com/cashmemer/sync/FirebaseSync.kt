@@ -75,7 +75,16 @@ object FirebaseSync {
             val db = FirebaseFirestore.getInstance()
             val root = db.collection("users").document(uid)
 
-            val receipts = repository.allReceiptsOnce()
+            val remoteReceipts = root.collection("receipts").get().await().toReceipts()
+            val remoteProducts = root.collection("products").get().await().toProducts()
+            val remoteMembers = root.collection("members").get().await().toMembers()
+            repository.mergeReceipts(remoteReceipts)
+            repository.mergeProducts(remoteProducts)
+            repository.mergeMembers(remoteMembers)
+
+            val receipts = repository.allReceiptsOnce().filter { local ->
+                remoteReceipts.associate { it.id to it.updatedAt }[local.id]?.let { local.updatedAt > it } ?: true
+            }
             val productStamps = remoteProducts.associate { it.id to it.updatedAt }
             val memberStamps = remoteMembers.associate { it.id to it.updatedAt }
             val products = repository.allProductsOnce().filter { local ->
@@ -88,9 +97,7 @@ object FirebaseSync {
             writeAll(db, root.collection("receipts"), receipts) { it.id to it.toMap() }
             writeAll(db, root.collection("products"), products) { it.id to it.toMap() }
             writeAll(db, root.collection("members"), members) { it.id to it.toMap() }
-
             root.set(mapOf("lastSyncAt" to System.currentTimeMillis())).await()
-
             receipts.size + products.size + members.size
         }
     }
