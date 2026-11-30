@@ -118,8 +118,14 @@ object FirebaseSync {
             val receipts = repository.allReceiptsOnce().filter { local ->
                 remoteStamp[local.id]?.let { local.updatedAt > it } ?: true
             }
-            val products = repository.allProductsOnce()
-            val members = repository.allMembersOnce()
+            val productStamp = remoteProducts.associate { it.id to it.updatedAt }
+            val products = repository.allProductsOnce().filter { local ->
+                productStamp[local.id]?.let { local.updatedAt > it } ?: true
+            }
+            val memberStamp = remoteMembers.associate { it.id to it.updatedAt }
+            val members = repository.allMembersOnce().filter { local ->
+                memberStamp[local.id]?.let { local.updatedAt > it } ?: true
+            }
 
             writeAll(db, root.collection("receipts"), receipts) { it.id to it.toMap() }
             writeAll(db, root.collection("products"), products) { it.id to it.toMap() }
