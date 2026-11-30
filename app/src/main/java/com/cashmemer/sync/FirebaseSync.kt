@@ -95,7 +95,7 @@ object FirebaseSync {
             val membersNow = repository.allMembersOnce()
             val memberIdBySyncId = membersNow.associate { it.syncId to it.id }
             val memberSyncIdByLocalId = membersNow.associate { it.id to it.syncId }
-            val remoteReceipts = root.collection("receipts").get(Source.SERVER).await().toReceipts(memberIdBySyncId)
+            val remoteReceipts = fetchCloudReceipts(root, memberIdBySyncId)
             repository.mergeReceipts(remoteReceipts)
 
             val receipts = repository.allReceiptsOnce().filter { local ->
@@ -145,7 +145,7 @@ object FirebaseSync {
             val memberIdBySyncId = membersNow.associate { it.syncId to it.id }
             val memberSyncIdByLocalId = membersNow.associate { it.id to it.syncId }
 
-            val remote = root.collection("receipts").get(Source.SERVER).await().toReceipts(memberIdBySyncId)
+            val remote = fetchCloudReceipts(root, memberIdBySyncId)
             val applied = repository.mergeReceipts(remote)
 
             val remoteStamp = remote.associate { it.id to it.updatedAt }
@@ -188,17 +188,14 @@ object FirebaseSync {
 
             val products = root.collection("products").get(Source.SERVER).await().toProducts()
             val members = root.collection("members").get(Source.SERVER).await().toMembers()
-            check(products.isNotEmpty() || members.isNotEmpty() ||
-                root.collection("receipts").get(Source.SERVER).await().documents.isNotEmpty()) {
-                "Nothing found in the cloud for this account"
-            }
-
-            // Restore the catalogue first so UUID member references in receipts can be
-            // translated to this device's local numeric Room IDs.
-            repository.replaceAll(emptyList(), products, members)
+            // Read both the legacy/iOS cashMemos collection and current Android receipts.
             val memberIdsBySyncId = repository.allMembersOnce().associate { it.syncId to it.id }
-            val receipts = root.collection("receipts").get(Source.SERVER).await().toReceipts(memberIdsBySyncId)
-            repository.replaceReceipts(receipts)
+            val receipts = fetchCloudReceipts(root, memberIdsBySyncId)
+            check(products.isNotEmpty() || members.isNotEmpty() || receipts.isNotEmpty()) {
+                "No receipts, products, or members were found in this account's cloud backup"
+            }
+            // Do not clear local data until every cloud read has succeeded.
+            repository.replaceAll(receipts, products, members)
             receipts.size + products.size + members.size
             }
         } finally {
@@ -228,6 +225,17 @@ object FirebaseSync {
             }
         }
 
+    /** Read legacy cashMemos and current receipts; prefer the newest copy per numeric receipt id. */
+    private suspend fun fetchCloudReceipts(
+        root: com.google.firebase.firestore.DocumentReference,
+        memberIdsBySyncId: Map<String, Long>,
+    ): List<Receipt> {
+        val current = root.collection("receipts").get(Source.SERVER).await().toReceipts(memberIdsBySyncId)
+        val legacy = root.collection("cashMemos").get(Source.SERVER).await().toLegacyReceipts(memberIdsBySyncId)
+        return (legacy + current).groupBy { it.id }.values
+            .mapNotNull { copies -> copies.maxByOrNull { it.updatedAt } }
+            .sortedByDescending { it.createdAt }
+    }
     private fun requireUid(context: Context): String {
         if (!isConfigured(context)) throw NotConfiguredException()
         return FirebaseAuth.getInstance().currentUser?.uid ?: throw NotSignedInException()
@@ -359,6 +367,45 @@ object FirebaseSync {
         )
     }
 
+    /** Maps the original cashMemos schema: display-case fields and an items array. */
+    private fun QuerySnapshot.toLegacyReceipts(memberIdsBySyncId: Map<String, Long> = emptyMap()): List<Receipt> = documents.mapNotNull { doc ->
+        val id = doc.getLong("id") ?: doc.id.toLongOrNull() ?: return@mapNotNull null
+        val createdAt = doc.getLong("timestamp").takeIf { it > 0L }
+            ?: doc.getTimestamp("createdAt")?.toDate()?.time ?: return@mapNotNull null
+        val updatedAt = doc.getLong("lastModified").takeIf { it > 0L }
+            ?: doc.getLong("lastSynced").takeIf { it > 0L } ?: createdAt
+        val rows = (doc.get("items") as? List<*>)?.mapNotNull { value ->
+            val item = value as? Map<*, *> ?: return@mapNotNull null
+            val name = item["name"] as? String ?: item["productName"] as? String ?: return@mapNotNull null
+            val quantity = (item["quantity"] as? Number)?.toDouble() ?: (item["qty"] as? Number)?.toDouble() ?: 1.0
+            val lineTotal = (item["totalPrice"] as? Number)?.toDouble()
+                ?: ((item["unitPrice"] as? Number)?.toDouble() ?: 0.0) * quantity
+            mapOf("productName" to name, "qty" to quantity, "unitPrice" to if (quantity == 0.0) 0.0 else lineTotal / quantity)
+        } ?: emptyList()
+        Receipt(
+            id = id,
+            placeName = doc.str("place").ifBlank { doc.str("title") },
+            locationAddress = doc.str("locationAddress"),
+            memberId = doc.getLong("memberId") ?: doc.getString("memberID")?.let { memberIdsBySyncId[it] }
+                ?: doc.getString("memberUuid")?.let { memberIdsBySyncId[it] },
+            customerName = doc.str("customerName"), customerPhone = doc.str("customerPhone"),
+            customerEmail = doc.str("customerEmail"), currencyCode = doc.str("currency").ifBlank { "PKR" },
+            category = doc.str("category").ifBlank { "SHOPPING" }.uppercase(),
+            paymentType = doc.str("paymentType").ifBlank { "CASH" }.uppercase().replace(" ", "_"),
+            subtotal = doc.dbl("subtotal"), discount = doc.dbl("discountValue"),
+            taxPercent = doc.dbl("taxPercentage"), total = doc.getDouble("grandTotal") ?: doc.dbl("total"),
+            cashGiven = doc.dbl("cashGiven"), extraFees = doc.dbl("extraFees"),
+            taxBreakdownJson = doc.str("taxBreakdownJson").ifBlank { "[]"},
+            latitude = doc.getDouble("latitude"), longitude = doc.getDouble("longitude"),
+            issuerName = doc.str("accountName"), issuerEmail = doc.str("accountEmail"),
+            notesPage1 = doc.str("note"), notesPage2 = doc.str("notePage2"),
+            signatureBase64 = doc.getString("signatureBase64"),
+            itemsJson = org.json.JSONArray(rows).toString(),
+            annotationsJson = doc.str("annotationsJson").ifBlank { "[]"},
+            sourceImageUri = null, pinned = doc.getBoolean("pinned") ?: false,
+            createdAt = createdAt, updatedAt = updatedAt, splitJson = doc.str("splitJson"),
+        )
+    }
     private fun QuerySnapshot.toProducts(): List<Product> = documents.mapNotNull { doc ->
         val id = doc.getLong("id") ?: doc.id.toLongOrNull() ?: 0L
         val syncId = doc.getString("productUuid") ?: doc.getString("syncId")
