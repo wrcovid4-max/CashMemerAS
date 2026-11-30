@@ -15,137 +15,86 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.rotate
-import kotlin.math.atan2
-import kotlin.math.cos
 import kotlin.math.sin
 
-/**
- * A large bat that flies in from the left edge towards the status bar, swoops across to
- * the right and disappears, once every two minutes. Takes no touches.
- */
+/** Santa's sleigh, led by two reindeer, glides across the top of the app. */
 @Composable
-fun BatFlyer() {
-    val flight = remember { BatFlight() }
-    var tick by remember { mutableLongStateOf(0L) }
+fun SantaReindeerFlyby() {
+    var frame by remember { mutableLongStateOf(0L) }
     LaunchedEffect(Unit) {
-        while (true) {
-            withFrameNanos { now ->
-                flight.update(System.nanoTime() / 1_000_000_000f)
-                tick = now
-            }
-        }
+        while (true) withFrameNanos { frame = it }
     }
-    Canvas(modifier = Modifier.fillMaxSize()) {
-        // Reading tick makes this draw run on every frame.
-        if (tick == Long.MIN_VALUE) return@Canvas
-        flight.draw(this)
+    Canvas(Modifier.fillMaxSize()) {
+        if (frame == Long.MIN_VALUE) return@Canvas
+        val time = frame / 1_000_000_000f
+        val cycle = 24f
+        val phase = time % cycle
+        if (phase > 10f) return@Canvas
+        val progress = phase / 10f
+        val unit = minOf(size.width, size.height)
+        val scale = unit * 0.105f
+        val x = -scale * 3f + (size.width + scale * 6f) * progress
+        val y = size.height * 0.19f + sin(progress * Math.PI.toFloat() * 2f) * size.height * 0.045f
+        val centre = Offset(x, y)
+        drawReindeer(Offset(x - scale * 2.5f, y), scale, time)
+        drawReindeer(Offset(x - scale * 1.25f, y + scale * 0.05f), scale, time + 0.6f)
+        drawSleigh(centre, scale)
+        drawSanta(Offset(x + scale * 0.85f, y - scale * 0.08f), scale)
+        for (i in 0 until 7) {
+            val trailX = x - scale * (3.5f + i * 0.55f)
+            val trailY = y + sin(time * 2f + i) * scale * 0.55f
+            drawCircle(Color(0xFFFFE9A8).copy(alpha = 0.7f - i * 0.07f), scale * 0.035f, Offset(trailX, trailY))
+        }
     }
 }
 
-private const val INTERVAL_SECONDS = 10f
-private const val FLIGHT_SECONDS = 7f
-
-private class BatFlight {
-    private var now = 0f
-    private var nextStart = -1f
-    private var startedAt = -1f
-
-    fun update(seconds: Float) {
-        now = seconds
-        if (nextStart < 0f) nextStart = seconds + INTERVAL_SECONDS
-        if (startedAt < 0f && seconds >= nextStart) {
-            startedAt = seconds
-            nextStart = seconds + INTERVAL_SECONDS
-        }
-        if (startedAt >= 0f && seconds - startedAt >= FLIGHT_SECONDS) {
-            startedAt = -1f
-        }
+private fun DrawScope.drawReindeer(c: Offset, s: Float, time: Float) {
+    val brown = Color(0xFF8B542F)
+    drawOval(brown, Offset(c.x - s * 0.5f, c.y - s * 0.18f), Size(s * 0.92f, s * 0.42f))
+    drawCircle(brown, s * 0.19f, Offset(c.x + s * 0.42f, c.y - s * 0.23f))
+    drawCircle(Color(0xFF5B3020), s * 0.035f, Offset(c.x + s * 0.53f, c.y - s * 0.25f))
+    drawCircle(Color(0xFFC83D35), s * 0.07f, Offset(c.x + s * 0.58f, c.y - s * 0.12f))
+    val legSwing = sin(time * 9f) * s * 0.06f
+    for (leg in 0..3) {
+        val lx = c.x - s * 0.32f + leg * s * 0.22f
+        drawLine(brown, Offset(lx, c.y + s * 0.12f), Offset(lx + legSwing, c.y + s * 0.43f), s * 0.055f)
     }
-
-    fun draw(scope: DrawScope) {
-        if (startedAt < 0f) return
-        val progress = ((now - startedAt) / FLIGHT_SECONDS).coerceIn(0f, 1f)
-        val size = scope.size
-        val w = size.width
-        val h = size.height
-        val unit = minOf(w, h)
-        val batSize = unit * 0.24f
-
-        // Two curves: left edge up to the status bar, then down across to the right side.
-        val p = pointAt(progress, w, h)
-        val ahead = pointAt((progress + 0.01f).coerceAtMost(1f), w, h)
-        val angle = atan2(ahead.y - p.y, ahead.x - p.x)
-        val flap = sin(now * 14f) * 0.5f + 0.5f
-
-        with(scope) {
-            rotate(Math.toDegrees(angle.toDouble()).toFloat(), pivot = Offset(p.x, p.y)) {
-                drawBat(Offset(p.x, p.y), batSize, flap)
-            }
-        }
+    val antlers = Path().apply {
+        moveTo(c.x + s * 0.35f, c.y - s * 0.38f)
+        lineTo(c.x + s * 0.25f, c.y - s * 0.62f)
+        lineTo(c.x + s * 0.08f, c.y - s * 0.69f)
+        moveTo(c.x + s * 0.25f, c.y - s * 0.62f)
+        lineTo(c.x + s * 0.32f, c.y - s * 0.76f)
+        moveTo(c.x + s * 0.35f, c.y - s * 0.38f)
+        lineTo(c.x + s * 0.49f, c.y - s * 0.57f)
+        lineTo(c.x + s * 0.62f, c.y - s * 0.59f)
     }
+    drawPath(antlers, Color(0xFFD7B58A), style = androidx.compose.ui.graphics.drawscope.Stroke(width = s * 0.055f))
+}
 
-    private fun pointAt(t: Float, w: Float, h: Float): Offset {
-        // First curve: from the left edge (above the middle) up to the top, near the status bar.
-        val a = Offset(-w * 0.1f, h * 0.5f)
-        val a1 = Offset(w * 0.05f, h * 0.15f)
-        val a2 = Offset(w * 0.2f, 40f)
-        val a3 = Offset(w * 0.5f, 50f)
-        // Second curve: across the top, then down to the right side and off the edge.
-        val b1 = Offset(w * 0.8f, 60f)
-        val b2 = Offset(w * 0.95f, h * 0.3f)
-        val b3 = Offset(w * 1.1f, h * 0.25f)
-        return if (t < 0.5f) {
-            cubic(a, a1, a2, a3, t * 2f)
-        } else {
-            cubic(a3, b1, b2, b3, (t - 0.5f) * 2f)
-        }
+private fun DrawScope.drawSleigh(c: Offset, s: Float) {
+    val body = Path().apply {
+        moveTo(c.x - s * 0.15f, c.y + s * 0.02f)
+        quadraticTo(c.x + s * 0.48f, c.y + s * 0.13f, c.x + s * 0.95f, c.y + s * 0.02f)
+        lineTo(c.x + s * 0.78f, c.y + s * 0.32f)
+        lineTo(c.x + s * 0.02f, c.y + s * 0.32f)
+        close()
     }
+    drawPath(body, Color(0xFFC62828))
+    drawLine(Color(0xFFE9C46A), Offset(c.x - s * 0.22f, c.y + s * 0.36f), Offset(c.x + s * 0.92f, c.y + s * 0.36f), s * 0.06f)
+}
 
-    private fun cubic(p0: Offset, p1: Offset, p2: Offset, p3: Offset, t: Float): Offset {
-        val u = 1f - t
-        val x = u * u * u * p0.x + 3 * u * u * t * p1.x + 3 * u * t * t * p2.x + t * t * t * p3.x
-        val y = u * u * u * p0.y + 3 * u * u * t * p1.y + 3 * u * t * t * p2.y + t * t * t * p3.y
-        return Offset(x, y)
+private fun DrawScope.drawSanta(c: Offset, s: Float) {
+    drawOval(Color(0xFFC62828), Offset(c.x - s * 0.16f, c.y - s * 0.2f), Size(s * 0.55f, s * 0.62f))
+    drawCircle(Color(0xFFFFD7B5), s * 0.19f, Offset(c.x + s * 0.12f, c.y - s * 0.25f))
+    drawCircle(Color.White, s * 0.15f, Offset(c.x + s * 0.12f, c.y - s * 0.12f))
+    val hat = Path().apply {
+        moveTo(c.x - s * 0.02f, c.y - s * 0.38f)
+        lineTo(c.x + s * 0.32f, c.y - s * 0.36f)
+        lineTo(c.x + s * 0.28f, c.y - s * 0.7f)
+        close()
     }
-
-    /** The bat drawn pointing right, centred on [c]; its wings flap with [flap] (0..1). */
-    private fun DrawScope.drawBat(c: Offset, s: Float, flap: Float) {
-        val ink = Color(0xFF1A0F2E)
-        val wingLift = 0.35f + 0.65f * flap
-
-        // Body and head
-        drawOval(
-            color = ink,
-            topLeft = Offset(c.x - s * 0.12f, c.y - s * 0.16f),
-            size = Size(s * 0.24f, s * 0.32f),
-        )
-        drawCircle(color = ink, radius = s * 0.09f, center = Offset(c.x + s * 0.1f, c.y - s * 0.12f))
-        drawCircle(color = Color(0xFFFFD54F), radius = s * 0.025f, center = Offset(c.x + s * 0.13f, c.y - s * 0.14f))
-
-        // Ears
-        val ears = Path().apply {
-            moveTo(c.x + s * 0.08f, c.y - s * 0.2f)
-            lineTo(c.x + s * 0.11f, c.y - s * 0.32f)
-            lineTo(c.x + s * 0.15f, c.y - s * 0.18f)
-            close()
-        }
-        drawPath(ears, ink)
-
-        // Wings, one each side, scalloped along the lower edge
-        for (side in listOf(-1f, 1f)) {
-            val wing = Path().apply {
-                moveTo(c.x, c.y)
-                quadraticTo(
-                    c.x + side * s * 0.35f, c.y - s * 0.55f * wingLift,
-                    c.x + side * s * 0.75f, c.y - s * 0.25f * wingLift,
-                )
-                quadraticTo(c.x + side * s * 0.6f, c.y + s * 0.02f, c.x + side * s * 0.55f, c.y + s * 0.06f)
-                quadraticTo(c.x + side * s * 0.45f, c.y + s * 0.12f, c.x + side * s * 0.38f, c.y + s * 0.04f)
-                quadraticTo(c.x + side * s * 0.25f, c.y + s * 0.16f, c.x + side * s * 0.12f, c.y + s * 0.06f)
-                close()
-            }
-            drawPath(wing, ink)
-        }
-    }
+    drawPath(hat, Color(0xFFC62828))
+    drawCircle(Color.White, s * 0.07f, Offset(c.x + s * 0.29f, c.y - s * 0.69f))
+    drawCircle(Color.White, s * 0.055f, Offset(c.x - s * 0.03f, c.y - s * 0.34f))
 }
