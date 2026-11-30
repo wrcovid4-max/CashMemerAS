@@ -76,8 +76,14 @@ object FirebaseSync {
             val root = db.collection("users").document(uid)
 
             val receipts = repository.allReceiptsOnce()
-            val products = repository.allProductsOnce()
-            val members = repository.allMembersOnce()
+            val productStamps = remoteProducts.associate { it.id to it.updatedAt }
+            val memberStamps = remoteMembers.associate { it.id to it.updatedAt }
+            val products = repository.allProductsOnce().filter { local ->
+                productStamps[local.id]?.let { local.updatedAt > it } ?: true
+            }
+            val members = repository.allMembersOnce().filter { local ->
+                memberStamps[local.id]?.let { local.updatedAt > it } ?: true
+            }
 
             writeAll(db, root.collection("receipts"), receipts) { it.id to it.toMap() }
             writeAll(db, root.collection("products"), products) { it.id to it.toMap() }
@@ -103,6 +109,10 @@ object FirebaseSync {
 
             val remote = root.collection("receipts").get().await().toReceipts()
             val applied = repository.mergeReceipts(remote)
+            val remoteProducts = root.collection("products").get().await().toProducts()
+            val remoteMembers = root.collection("members").get().await().toMembers()
+            val productsApplied = repository.mergeProducts(remoteProducts)
+            val membersApplied = repository.mergeMembers(remoteMembers)
 
             val remoteStamp = remote.associate { it.id to it.updatedAt }
             val receipts = repository.allReceiptsOnce().filter { local ->
@@ -117,7 +127,7 @@ object FirebaseSync {
 
             root.set(mapOf("lastSyncAt" to System.currentTimeMillis())).await()
 
-            applied + receipts.size + products.size + members.size
+            applied + productsApplied + membersApplied + receipts.size + products.size + members.size
         }
     }
 
@@ -242,6 +252,7 @@ object FirebaseSync {
         "address" to address,
         "photoUri" to photoUri,
         "createdAt" to createdAt,
+        "updatedAt" to updatedAt,
     )
 
     private fun QuerySnapshot.toReceipts(): List<Receipt> = documents.map { doc ->
@@ -281,9 +292,11 @@ object FirebaseSync {
         )
     }
 
-    private fun QuerySnapshot.toProducts(): List<Product> = documents.map { doc ->
+    private fun QuerySnapshot.toProducts(): List<Product> = documents.mapNotNull { doc ->
+        val id = doc.getLong("id") ?: doc.id.toLongOrNull() ?: return@mapNotNull null
+        if (id <= 0L) return@mapNotNull null
         Product(
-            id = doc.long("id"),
+            id = id,
             name = doc.str("name"),
             barcode = doc.str("barcode"),
             brand = doc.str("brand"),
@@ -299,15 +312,18 @@ object FirebaseSync {
         )
     }
 
-    private fun QuerySnapshot.toMembers(): List<Member> = documents.map { doc ->
+    private fun QuerySnapshot.toMembers(): List<Member> = documents.mapNotNull { doc ->
+        val id = doc.getLong("id") ?: doc.id.toLongOrNull() ?: return@mapNotNull null
+        if (id <= 0L) return@mapNotNull null
         Member(
-            id = doc.long("id"),
+            id = id,
             name = doc.str("name"),
             phone = doc.str("phone"),
             email = doc.str("email"),
             address = doc.str("address"),
             photoUri = doc.getString("photoUri"),
             createdAt = doc.long("createdAt"),
+            updatedAt = doc.long("updatedAt").takeIf { it > 0L } ?: doc.long("createdAt"),
         )
     }
 
