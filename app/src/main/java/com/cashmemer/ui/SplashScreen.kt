@@ -20,7 +20,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import com.cashmemer.R
+import com.cashmemer.core.ui.theme.Holiday
 
 /**
  * The screen shown for a beat while the app starts. Logo and name centred, with
@@ -36,11 +39,24 @@ fun SplashScreen() {
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Image(
-                painter = painterResource(R.drawable.ic_brand_mark),
-                contentDescription = stringResource(R.string.app_name),
-                modifier = Modifier.size(144.dp),
-            )
+            Box(contentAlignment = Alignment.TopCenter) {
+                Image(
+                    painter = painterResource(R.drawable.ic_brand_mark),
+                    contentDescription = stringResource(R.string.app_name),
+                    modifier = Modifier.size(144.dp),
+                )
+                if (Holiday.CHRISTMAS_DECORATIONS) {
+                    androidx.compose.foundation.Canvas(Modifier.size(width = 126.dp, height = 20.dp)) {
+                        val cap = Path().apply {
+                            moveTo(size.width * 0.04f, size.height * 0.72f)
+                            quadraticTo(size.width * 0.50f, size.height * 0.02f, size.width * 0.96f, size.height * 0.72f)
+                            quadraticTo(size.width * 0.50f, size.height * 0.52f, size.width * 0.04f, size.height * 0.72f)
+                            close()
+                        }
+                        drawPath(cap, Color.White)
+                    }
+                }
+            }
             Spacer(Modifier.height(20.dp))
             AppleText(
                 text = stringResource(R.string.app_name),
