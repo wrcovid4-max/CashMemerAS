@@ -12,6 +12,7 @@ import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.SetOptions
+import com.google.firebase.firestore.Source
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -87,14 +88,14 @@ object FirebaseSync {
             val db = FirebaseFirestore.getInstance()
             val root = db.collection("users").document(uid)
 
-            val remoteProducts = root.collection("products").get().await().toProducts()
-            val remoteMembers = root.collection("members").get().await().toMembers()
+            val remoteProducts = root.collection("products").get(Source.SERVER).await().toProducts()
+            val remoteMembers = root.collection("members").get(Source.SERVER).await().toMembers()
             repository.mergeProducts(remoteProducts)
             repository.mergeMembers(remoteMembers)
             val membersNow = repository.allMembersOnce()
             val memberIdBySyncId = membersNow.associate { it.syncId to it.id }
             val memberSyncIdByLocalId = membersNow.associate { it.id to it.syncId }
-            val remoteReceipts = root.collection("receipts").get().await().toReceipts(memberIdBySyncId)
+            val remoteReceipts = root.collection("receipts").get(Source.SERVER).await().toReceipts(memberIdBySyncId)
             repository.mergeReceipts(remoteReceipts)
 
             val receipts = repository.allReceiptsOnce().filter { local ->
@@ -136,15 +137,15 @@ object FirebaseSync {
             val db = FirebaseFirestore.getInstance()
             val root = db.collection("users").document(uid)
 
-            val remoteProducts = root.collection("products").get().await().toProducts()
-            val remoteMembers = root.collection("members").get().await().toMembers()
+            val remoteProducts = root.collection("products").get(Source.SERVER).await().toProducts()
+            val remoteMembers = root.collection("members").get(Source.SERVER).await().toMembers()
             val productsApplied = repository.mergeProducts(remoteProducts)
             val membersApplied = repository.mergeMembers(remoteMembers)
             val membersNow = repository.allMembersOnce()
             val memberIdBySyncId = membersNow.associate { it.syncId to it.id }
             val memberSyncIdByLocalId = membersNow.associate { it.id to it.syncId }
 
-            val remote = root.collection("receipts").get().await().toReceipts(memberIdBySyncId)
+            val remote = root.collection("receipts").get(Source.SERVER).await().toReceipts(memberIdBySyncId)
             val applied = repository.mergeReceipts(remote)
 
             val remoteStamp = remote.associate { it.id to it.updatedAt }
@@ -185,10 +186,10 @@ object FirebaseSync {
             val repository = CashMemerRepository.get(context)
             val root = FirebaseFirestore.getInstance().collection("users").document(uid)
 
-            val products = root.collection("products").get().await().toProducts()
-            val members = root.collection("members").get().await().toMembers()
+            val products = root.collection("products").get(Source.SERVER).await().toProducts()
+            val members = root.collection("members").get(Source.SERVER).await().toMembers()
             check(products.isNotEmpty() || members.isNotEmpty() ||
-                root.collection("receipts").get().await().documents.isNotEmpty()) {
+                root.collection("receipts").get(Source.SERVER).await().documents.isNotEmpty()) {
                 "Nothing found in the cloud for this account"
             }
 
@@ -196,7 +197,7 @@ object FirebaseSync {
             // translated to this device's local numeric Room IDs.
             repository.replaceAll(emptyList(), products, members)
             val memberIdsBySyncId = repository.allMembersOnce().associate { it.syncId to it.id }
-            val receipts = root.collection("receipts").get().await().toReceipts(memberIdsBySyncId)
+            val receipts = root.collection("receipts").get(Source.SERVER).await().toReceipts(memberIdsBySyncId)
             repository.replaceReceipts(receipts)
             receipts.size + products.size + members.size
             }
