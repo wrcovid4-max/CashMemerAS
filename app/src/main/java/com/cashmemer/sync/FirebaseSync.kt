@@ -67,8 +67,14 @@ object FirebaseSync {
         }
 
     suspend fun signOut(context: Context) = withContext(Dispatchers.IO) {
-        if (isConfigured(context)) runCatching { FirebaseAuth.getInstance().signOut() }
-        Unit
+        // Wait for an in-flight sync to finish before the caller clears Room.
+        syncMutex.lock()
+        try {
+            if (isConfigured(context)) runCatching { FirebaseAuth.getInstance().signOut() }
+            Unit
+        } finally {
+            syncMutex.unlock()
+        }
     }
 
     /** Uploads everything held locally. Returns how many records were written. */
