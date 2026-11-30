@@ -136,4 +136,7 @@ interface CurrencyRateDao {
 
     @Query("SELECT MAX(updatedAt) FROM currency_rates")
     suspend fun lastUpdated(): Long?
+
+    @Query("DELETE FROM currency_rates")
+    suspend fun clear()
 }
