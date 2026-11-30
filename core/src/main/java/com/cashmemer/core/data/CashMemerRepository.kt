@@ -93,21 +93,23 @@ class CashMemerRepository private constructor(context: Context) {
     suspend fun productByBarcode(barcode: String): Product? = products.byBarcode(barcode)
 
     /** Applies newer cloud products by the existing Android numeric primary key. */
-    suspend fun mergeProducts(remote: List<Product>): Int = remote.count { incoming ->
-        if (incoming.id <= 0L) return@count false
-        val local = products.allOnce().firstOrNull { it.id == incoming.id }
-        val take = local == null || incoming.updatedAt > local.updatedAt
-        if (take) products.upsert(incoming)
-        take
+    suspend fun mergeProducts(remote: List<Product>): Int {
+        val localById = products.allOnce().associateBy { it.id }
+        val changed = remote.filter { incoming ->
+            incoming.id > 0L && (localById[incoming.id]?.let { incoming.updatedAt > it.updatedAt } ?: true)
+        }
+        changed.forEach { products.upsert(it) }
+        return changed.size
     }
 
     /** Applies newer cloud members by the existing Android numeric primary key. */
-    suspend fun mergeMembers(remote: List<Member>): Int = remote.count { incoming ->
-        if (incoming.id <= 0L) return@count false
-        val local = members.allOnce().firstOrNull { it.id == incoming.id }
-        val take = local == null || incoming.updatedAt > local.updatedAt
-        if (take) members.upsert(incoming)
-        take
+    suspend fun mergeMembers(remote: List<Member>): Int {
+        val localById = members.allOnce().associateBy { it.id }
+        val changed = remote.filter { incoming ->
+            incoming.id > 0L && (localById[incoming.id]?.let { incoming.updatedAt > it.updatedAt } ?: true)
+        }
+        changed.forEach { members.upsert(it) }
+        return changed.size
     }
 
     suspend fun saveProduct(product: Product): Long =
