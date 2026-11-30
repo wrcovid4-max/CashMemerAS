@@ -1,5 +1,7 @@
 package com.cashmemer.core.data
 
+import androidx.room.withTransaction
+
 import android.content.Context
 import com.cashmemer.core.model.CurrencyRate
 import com.cashmemer.core.model.Member
@@ -40,6 +42,16 @@ class CashMemerRepository private constructor(context: Context) {
     suspend fun allProductsOnce(): List<Product> = products.allOnce()
 
     suspend fun allMembersOnce(): List<Member> = members.allOnce()
+
+    /** Clears every account-owned local record without touching Firestore or exported backups. */
+    suspend fun clearLocalData() {
+        db.withTransaction {
+            receipts.clear()
+            products.clear()
+            members.clear()
+            rates.clear()
+        }
+    }
 
     /** Replaces local data wholesale — used when restoring from the cloud. */
     suspend fun replaceAll(
