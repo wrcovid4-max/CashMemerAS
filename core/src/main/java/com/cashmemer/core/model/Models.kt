@@ -206,7 +206,7 @@ data class Member(
     val createdAt: Long = System.currentTimeMillis(),
     @ColumnInfo(defaultValue = "0") val updatedAt: Long = createdAt,
     /** Stable cross-platform identity; numeric id remains the local Room key. */
-    val syncId: String = UUID.randomUUID().toString(),
+    @ColumnInfo(defaultValue = "''") val syncId: String = UUID.randomUUID().toString(),
 )
 
 /** One USD-base exchange rate row. */
