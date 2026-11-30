@@ -85,18 +85,18 @@ object FirebaseSync {
             val receipts = repository.allReceiptsOnce().filter { local ->
                 remoteReceipts.associate { it.id to it.updatedAt }[local.id]?.let { local.updatedAt > it } ?: true
             }
-            val productStamps = remoteProducts.associate { it.id to it.updatedAt }
-            val memberStamps = remoteMembers.associate { it.id to it.updatedAt }
+            val productStamps = remoteProducts.associate { it.syncId to it.updatedAt }
+            val memberStamps = remoteMembers.associate { it.syncId to it.updatedAt }
             val products = repository.allProductsOnce().filter { local ->
-                productStamps[local.id]?.let { local.updatedAt > it } ?: true
+                productStamps[local.syncId]?.let { local.updatedAt > it } ?: true
             }
             val members = repository.allMembersOnce().filter { local ->
-                memberStamps[local.id]?.let { local.updatedAt > it } ?: true
+                memberStamps[local.syncId]?.let { local.updatedAt > it } ?: true
             }
 
-            writeAll(db, root.collection("receipts"), receipts) { it.id to it.toMap() }
-            writeAll(db, root.collection("products"), products) { it.id to it.toMap() }
-            writeAll(db, root.collection("members"), members) { it.id to it.toMap() }
+            writeAll(db, root.collection("receipts"), receipts) { it.id.toString() to it.toMap() }
+            writeAll(db, root.collection("products"), products) { it.syncId to it.toMap() }
+            writeAll(db, root.collection("members"), members) { it.syncId to it.toMap() }
             root.set(mapOf("lastSyncAt" to System.currentTimeMillis())).await()
             receipts.size + products.size + members.size
         }
@@ -191,13 +191,13 @@ object FirebaseSync {
         db: FirebaseFirestore,
         collection: com.google.firebase.firestore.CollectionReference,
         items: List<T>,
-        entry: (T) -> Pair<Long, Map<String, Any?>>,
+        entry: (T) -> Pair<String, Map<String, Any?>>,
     ) {
         items.chunked(BATCH_LIMIT).forEach { chunk ->
             val batch = db.batch()
             chunk.forEach { item ->
                 val (id, data) = entry(item)
-                batch.set(collection.document(id.toString()), data, SetOptions.merge())
+                batch.set(collection.document(id), data, SetOptions.merge())
             }
             batch.commit().await()
         }
@@ -243,6 +243,11 @@ object FirebaseSync {
 
     private fun Product.toMap(): Map<String, Any?> = mapOf(
         "id" to id,
+        "productUuid" to syncId,
+        "syncId" to syncId,
+        "sellingPrice" to price,
+        "isArchived" to archived,
+        "lastUpdated" to updatedAt,
         "name" to name,
         "barcode" to barcode,
         "brand" to brand,
@@ -259,6 +264,8 @@ object FirebaseSync {
 
     private fun Member.toMap(): Map<String, Any?> = mapOf(
         "id" to id,
+        "memberUuid" to syncId,
+        "syncId" to syncId,
         "name" to name,
         "phone" to phone,
         "email" to email,
@@ -306,10 +313,14 @@ object FirebaseSync {
     }
 
     private fun QuerySnapshot.toProducts(): List<Product> = documents.mapNotNull { doc ->
-        val id = doc.getLong("id") ?: doc.id.toLongOrNull() ?: return@mapNotNull null
-        if (id <= 0L) return@mapNotNull null
+        val id = doc.getLong("id") ?: doc.id.toLongOrNull() ?: 0L
+        val syncId = doc.getString("productUuid") ?: doc.getString("syncId")
+            ?: doc.id.takeIf { it.length == 36 }
+            ?: id.takeIf { it > 0L }?.let { java.util.UUID.nameUUIDFromBytes("CashMemerAS-product-$it".toByteArray()).toString() }
+            ?: return@mapNotNull null
         Product(
             id = id,
+            syncId = syncId,
             name = doc.str("name"),
             barcode = doc.str("barcode"),
             brand = doc.str("brand"),
@@ -321,15 +332,20 @@ object FirebaseSync {
             unit = doc.str("unit").ifBlank { "piece" },
             archived = doc.getBoolean("archived") ?: false,
             inPriceList = doc.getBoolean("inPriceList") ?: false,
-            updatedAt = doc.long("updatedAt"),
+            updatedAt = doc.long("updatedAt").takeIf { it > 0L } ?: doc.long("lastUpdated"),
         )
     }
 
     private fun QuerySnapshot.toMembers(): List<Member> = documents.mapNotNull { doc ->
-        val id = doc.getLong("id") ?: doc.id.toLongOrNull() ?: return@mapNotNull null
-        if (id <= 0L) return@mapNotNull null
+        val id = doc.getLong("id") ?: doc.id.toLongOrNull() ?: 0L
+        val syncId = doc.getString("memberUuid") ?: doc.getString("syncId")
+            ?: doc.getString("id")?.takeIf { it.length == 36 }
+            ?: doc.id.takeIf { it.length == 36 }
+            ?: id.takeIf { it > 0L }?.let { java.util.UUID.nameUUIDFromBytes("CashMemerAS-member-$it".toByteArray()).toString() }
+            ?: return@mapNotNull null
         Member(
             id = id,
+            syncId = syncId,
             name = doc.str("name"),
             phone = doc.str("phone"),
             email = doc.str("email"),
