@@ -110,7 +110,7 @@ object AppSounds {
         loadedIds.clear()
         created.setOnLoadCompleteListener { soundPool, sampleId, status ->
             synchronized(this) {
-                if (status == 0 && soundPool === pool) loadedIds.add(sampleId)
+                if (status == 0) loadedIds.add(sampleId)
             }
         }
         Kind.values().forEach { kind ->
