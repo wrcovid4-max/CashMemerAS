@@ -100,7 +100,7 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             val settings = (application as CashMemerApplication).settingsStore.settings.first()
             val shouldPlay = Holiday.CHRISTMAS_MUSIC && settings.appSounds
-            AppSounds.enabled = shouldPlay
+            AppSounds.enabled = settings.appSounds
             if (shouldPlay) AppSounds.startMusic(this@MainActivity)
             else AppSounds.stopMusic()
         }
