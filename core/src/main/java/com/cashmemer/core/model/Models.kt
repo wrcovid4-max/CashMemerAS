@@ -1,5 +1,6 @@
 package com.cashmemer.core.model
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import java.util.UUID
@@ -183,7 +184,7 @@ data class Product(
     val inPriceList: Boolean = false,
     val updatedAt: Long = System.currentTimeMillis(),
     /** Stable cross-platform identity; numeric id remains the local Room key. */
-    val syncId: String = UUID.randomUUID().toString(),
+    @ColumnInfo(defaultValue = "''") val syncId: String = UUID.randomUUID().toString(),
 ) {
     val lowStock: Boolean get() = !archived && stock > 0 && stock <= LOW_STOCK_THRESHOLD
     val sellValue: Double get() = stock * price
@@ -203,7 +204,7 @@ data class Member(
     val address: String = "",
     val photoUri: String? = null,
     val createdAt: Long = System.currentTimeMillis(),
-    val updatedAt: Long = createdAt,
+    @ColumnInfo(defaultValue = "0") val updatedAt: Long = createdAt,
     /** Stable cross-platform identity; numeric id remains the local Room key. */
     val syncId: String = UUID.randomUUID().toString(),
 )
