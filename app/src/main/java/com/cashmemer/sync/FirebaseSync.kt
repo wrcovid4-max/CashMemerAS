@@ -382,6 +382,14 @@ object FirebaseSync {
                 ?: ((item["unitPrice"] as? Number)?.toDouble() ?: 0.0) * quantity
             mapOf("productName" to name, "qty" to quantity, "unitPrice" to if (quantity == 0.0) 0.0 else lineTotal / quantity)
         } ?: emptyList()
+        val rawCategory = doc.str("category").trim().uppercase()
+        val category = when (rawCategory) {
+            "BILLS" -> "UTILITIES"
+            "GROCERY" -> "GROCERIES"
+            "HEALTH" -> "MEDICAL"
+            "TRANSPORT" -> "TRAVEL"
+            else -> rawCategory.ifBlank { "SHOPPING" }
+        }
         Receipt(
             id = id,
             placeName = doc.str("place").ifBlank { doc.str("title") },
@@ -390,7 +398,7 @@ object FirebaseSync {
                 ?: doc.getString("memberUuid")?.let { memberIdsBySyncId[it] },
             customerName = doc.str("customerName"), customerPhone = doc.str("customerPhone"),
             customerEmail = doc.str("customerEmail"), currencyCode = doc.str("currency").ifBlank { "PKR" },
-            category = doc.str("category").ifBlank { "SHOPPING" }.uppercase(),
+            category = category,
             paymentType = doc.str("paymentType").ifBlank { "CASH" }.uppercase().replace(" ", "_"),
             subtotal = doc.dbl("subtotal"), discount = doc.dbl("discountValue"),
             taxPercent = doc.dbl("taxPercentage"), total = doc.getDouble("grandTotal") ?: doc.dbl("total"),
