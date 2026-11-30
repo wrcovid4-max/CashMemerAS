@@ -15,6 +15,7 @@ import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
@@ -30,6 +31,9 @@ private const val BATCH_LIMIT = 400
  * clear of the 1 MiB document ceiling once a shop builds up history.
  */
 object FirebaseSync {
+
+    /** Serialises manual and automatic reconciliation so concurrent syncs cannot race. */
+    private val syncMutex = Mutex()
 
     class NotConfiguredException : Exception(
         "Firebase is not set up — add google-services.json to the app module"
@@ -69,7 +73,9 @@ object FirebaseSync {
 
     /** Uploads everything held locally. Returns how many records were written. */
     suspend fun push(context: Context): Result<Int> = withContext(Dispatchers.IO) {
-        runCatching {
+        syncMutex.lock()
+        try {
+            runCatching {
             val uid = requireUid(context)
             val repository = CashMemerRepository.get(context)
             val db = FirebaseFirestore.getInstance()
@@ -104,6 +110,9 @@ object FirebaseSync {
             writeAll(db, root.collection("members"), members) { it.syncId to it.toMap() }
             root.set(mapOf("lastSyncAt" to System.currentTimeMillis())).await()
             receipts.size + products.size + members.size
+            }
+        } finally {
+            syncMutex.unlock()
         }
     }
 
@@ -113,7 +122,9 @@ object FirebaseSync {
      * Nothing is deleted on either side. Returns how many records moved in either direction.
      */
     suspend fun sync(context: Context): Result<Int> = withContext(Dispatchers.IO) {
-        runCatching {
+        syncMutex.lock()
+        try {
+            runCatching {
             val uid = requireUid(context)
             val repository = CashMemerRepository.get(context)
             val db = FirebaseFirestore.getInstance()
@@ -150,6 +161,9 @@ object FirebaseSync {
             writeAll(db, root.collection("members"), members) { it.syncId to it.toMap() }
             root.set(mapOf("lastSyncAt" to System.currentTimeMillis())).await()
             applied + productsApplied + membersApplied + receipts.size + products.size + members.size
+            }
+        } finally {
+            syncMutex.unlock()
         }
     }
 
@@ -158,7 +172,9 @@ object FirebaseSync {
      * this is the "new phone, get my shop back" path.
      */
     suspend fun pull(context: Context): Result<Int> = withContext(Dispatchers.IO) {
-        runCatching {
+        syncMutex.lock()
+        try {
+            runCatching {
             val uid = requireUid(context)
             val repository = CashMemerRepository.get(context)
             val root = FirebaseFirestore.getInstance().collection("users").document(uid)
@@ -177,6 +193,9 @@ object FirebaseSync {
             val receipts = root.collection("receipts").get().await().toReceipts(memberIdsBySyncId)
             repository.replaceReceipts(receipts)
             receipts.size + products.size + members.size
+            }
+        } finally {
+            syncMutex.unlock()
         }
     }
 
