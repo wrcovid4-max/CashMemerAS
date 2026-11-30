@@ -5,8 +5,9 @@ import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.media.SoundPool
 import com.cashmemer.R
+import com.cashmemer.core.ui.theme.Holiday
 
-/** Short spooky sound effects and the optional Halloween background track. */
+/** Short sound effects and the optional seasonal background track. */
 object AppSounds {
     enum class Kind(val resId: Int) {
         WHOOSH(R.raw.ghost_whoosh),
@@ -22,7 +23,7 @@ object AppSounds {
     private val loadedIds = mutableSetOf<Int>()
     private val pendingIds = mutableSetOf<Int>()
 
-    /** Background track; kept prepared while the Activity is alive and looped at a low level. */
+    /** Background track; looped at a restrained level while the app is active. */
     private var music: MediaPlayer? = null
 
     private val musicAttributes: AudioAttributes
@@ -33,18 +34,18 @@ object AppSounds {
 
     @Synchronized
     fun startMusic(context: Context) {
-        if (!enabled) return
+        if (!enabled || !Holiday.CHRISTMAS) return
 
         val player = music ?: runCatching {
-            MediaPlayer.create(
-                context.applicationContext,
-                R.raw.the_cellar_stairs,
-                musicAttributes,
-                0,
-            ) ?: MediaPlayer.create(context.applicationContext, R.raw.the_cellar_stairs)
+            val trackId = context.resources.getIdentifier(
+                "kingdom_of_falling_snow", "raw", context.packageName
+            )
+            if (trackId == 0) null else MediaPlayer.create(
+                context.applicationContext, trackId, musicAttributes, 0
+            ) ?: MediaPlayer.create(context.applicationContext, trackId)
         }.getOrNull()?.also { created ->
             created.isLooping = true
-            created.setVolume(0.65f, 0.65f)
+            created.setVolume(0.42f, 0.42f)
             created.setOnErrorListener { failed, _, _ ->
                 synchronized(this) {
                     if (music === failed) music = null
@@ -55,7 +56,6 @@ object AppSounds {
             music = created
         } ?: return
 
-        // startMusic may run after onResume or while the Activity is already resumed.
         runCatching {
             if (!player.isPlaying) player.start()
         }.onFailure {
@@ -67,18 +67,14 @@ object AppSounds {
     @Synchronized
     fun pauseMusic() {
         val player = music ?: return
-        runCatching {
-            if (player.isPlaying) player.pause()
-        }
+        runCatching { if (player.isPlaying) player.pause() }
     }
 
     @Synchronized
     fun resumeMusic() {
-        if (!enabled) return
+        if (!enabled || !Holiday.CHRISTMAS) return
         val player = music ?: return
-        runCatching {
-            if (!player.isPlaying) player.start()
-        }.onFailure {
+        runCatching { if (!player.isPlaying) player.start() }.onFailure {
             if (music === player) music = null
             runCatching { player.release() }
         }
@@ -89,15 +85,14 @@ object AppSounds {
         val player = music
         music = null
         if (player != null) {
-            runCatching {
-                if (player.isPlaying) player.stop()
-            }
+            runCatching { if (player.isPlaying) player.stop() }
             runCatching { player.release() }
         }
     }
 
     fun play(context: Context, kind: Kind) {
-        if (!enabled) return
+        // Keep the old Halloween one-shots out of the Christmas theme.
+        if (!enabled || Holiday.CHRISTMAS) return
         val current = pool ?: createPool(context).also { pool = it }
         ids[kind]?.let { id ->
             synchronized(this) {
@@ -123,9 +118,7 @@ object AppSounds {
                 }
             }
         }
-        Kind.values().forEach { kind ->
-            ids[kind] = created.load(context.applicationContext, kind.resId, 1)
-        }
+        Kind.values().forEach { kind -> ids[kind] = created.load(context.applicationContext, kind.resId, 1) }
         return created
     }
 }
