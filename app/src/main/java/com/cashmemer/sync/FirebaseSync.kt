@@ -202,7 +202,9 @@ object FirebaseSync {
     /** Fire-and-forget upload of a single receipt, used right after Generate. */
     suspend fun pushReceipt(context: Context, receipt: Receipt): Result<Unit> =
         withContext(Dispatchers.IO) {
-            runCatching {
+            syncMutex.lock()
+            try {
+                runCatching {
                 val uid = signedInUid(context) ?: return@runCatching
                 val members = CashMemerRepository.get(context).allMembersOnce()
                 val memberSyncId = receipt.memberId?.let { id -> members.firstOrNull { it.id == id }?.syncId }
@@ -213,6 +215,9 @@ object FirebaseSync {
                     .set(receipt.toMap(memberSyncId), SetOptions.merge())
                     .await()
                 Unit
+                }
+            } finally {
+                syncMutex.unlock()
             }
         }
 
