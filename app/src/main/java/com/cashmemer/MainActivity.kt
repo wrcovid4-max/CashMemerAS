@@ -55,8 +55,8 @@ class MainActivity : AppCompatActivity() {
         setContent {
             val settings by settingsFlow.collectAsState(initial = AppSettings())
             LaunchedEffect(settings.appSounds) {
-                AppSounds.enabled = Holiday.CHRISTMAS && settings.appSounds
-                if (Holiday.CHRISTMAS && settings.appSounds) {
+                AppSounds.enabled = settings.appSounds
+                if (Holiday.CHRISTMAS_MUSIC && settings.appSounds) {
                     AppSounds.startMusic(this@MainActivity)
                 } else {
                     AppSounds.stopMusic()
@@ -78,11 +78,11 @@ class MainActivity : AppCompatActivity() {
                             CashMemerApp(settings = settings)
                         }
                     }
-                    if (Holiday.CHRISTMAS) ChristmasSnowfall()
-                    if (Holiday.CHRISTMAS) SantaReindeerFlyby()
-                    if (Holiday.CHRISTMAS) ChristmasDecor()
+                    if (Holiday.CHRISTMAS_DECORATIONS) ChristmasSnowfall()
+                    if (Holiday.CHRISTMAS_DECORATIONS) SantaReindeerFlyby()
+                    if (Holiday.CHRISTMAS_DECORATIONS) ChristmasDecor()
                     // The Santa rope descent is a tablet easter egg, matching the iPad experience.
-                    if (Holiday.CHRISTMAS && LocalConfiguration.current.screenWidthDp >= 600) {
+                    if (Holiday.CHRISTMAS_DECORATIONS && LocalConfiguration.current.screenWidthDp >= 600) {
                         SantaRopeDrop()
                     }
                 }
@@ -99,7 +99,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         lifecycleScope.launch {
             val settings = (application as CashMemerApplication).settingsStore.settings.first()
-            val shouldPlay = Holiday.CHRISTMAS && settings.appSounds
+            val shouldPlay = Holiday.CHRISTMAS_MUSIC && settings.appSounds
             AppSounds.enabled = shouldPlay
             if (shouldPlay) AppSounds.startMusic(this@MainActivity)
             else AppSounds.stopMusic()
