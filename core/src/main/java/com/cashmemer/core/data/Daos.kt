@@ -84,8 +84,8 @@ interface ProductDao {
     @Delete
     suspend fun delete(product: Product)
 
-    @Query("UPDATE products SET archived = :archived WHERE id = :id")
-    suspend fun setArchived(id: Long, archived: Boolean)
+    @Query("UPDATE products SET archived = :archived, updatedAt = :now WHERE id = :id")
+    suspend fun setArchived(id: Long, archived: Boolean, now: Long)
 
     @Query("DELETE FROM products")
     suspend fun clear()
