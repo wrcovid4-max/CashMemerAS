@@ -55,6 +55,11 @@ class CashMemerRepository private constructor(context: Context) {
         newMembers.forEach { members.upsert(it) }
     }
 
+    suspend fun replaceReceipts(newReceipts: List<Receipt>) {
+        receipts.clear()
+        newReceipts.forEach { receipts.insert(it) }
+    }
+
     suspend fun receipt(id: Long): Receipt? = receipts.byId(id)
 
     suspend fun saveReceipt(receipt: Receipt): Long {
