@@ -185,11 +185,13 @@ object FirebaseSync {
         withContext(Dispatchers.IO) {
             runCatching {
                 val uid = signedInUid(context) ?: return@runCatching
+                val members = CashMemerRepository.get(context).allMembersOnce()
+                val memberSyncId = receipt.memberId?.let { id -> members.firstOrNull { it.id == id }?.syncId }
                 FirebaseFirestore.getInstance()
                     .collection("users").document(uid)
                     .collection("receipts").document(receipt.id.toString())
                     // Merge, so fields another app added to this document (the iOS app's) survive.
-                    .set(receipt.toMap(), SetOptions.merge())
+                    .set(receipt.toMap(memberSyncId), SetOptions.merge())
                     .await()
                 Unit
             }
