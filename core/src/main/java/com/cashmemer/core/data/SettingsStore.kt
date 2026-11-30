@@ -270,6 +270,11 @@ class SettingsStore(private val context: Context) {
         }
     }
 
+    /** Reset every preference to the declared AppSettings defaults on logout. */
+    suspend fun resetToDefaults() {
+        context.dataStore.edit { it.clear() }
+    }
+
     /** Stores the signed-in Google identity, or clears it on sign-out. */
     suspend fun setAccount(name: String?, email: String?, photoUrl: String?) {
         context.dataStore.edit { prefs ->
