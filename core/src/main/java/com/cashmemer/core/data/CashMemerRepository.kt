@@ -59,12 +59,14 @@ class CashMemerRepository private constructor(context: Context) {
         newProducts: List<Product>,
         newMembers: List<Member>,
     ) {
-        receipts.clear()
-        products.clear()
-        members.clear()
-        newReceipts.forEach { receipts.insert(it) }
-        newProducts.forEach { products.upsert(it) }
-        newMembers.forEach { members.upsert(it) }
+        db.withTransaction {
+            receipts.clear()
+            products.clear()
+            members.clear()
+            newReceipts.forEach { receipts.insert(it) }
+            newProducts.forEach { products.upsert(it) }
+            newMembers.forEach { members.upsert(it) }
+        }
     }
 
     suspend fun replaceReceipts(newReceipts: List<Receipt>) {
