@@ -5,25 +5,22 @@ import android.content.Context
 import android.content.pm.PackageManager
 import com.cashmemer.core.ui.theme.Holiday
 
-/**
- * Shows the Halloween launcher icon when Holiday.HALLOWEEN is on, the normal icon otherwise.
- * The launcher picks up the change after a short while.
- */
+/** Selects the seasonal launcher artwork; the launcher refreshes it shortly after the change. */
 object LauncherIcon {
     fun apply(context: Context) {
         val pm = context.packageManager
         val base = MainActivity::class.java.name.substringBeforeLast('.')
-        val halloween = ComponentName(context.packageName, "$base.LauncherHalloween")
+        val seasonal = ComponentName(context.packageName, "$base.LauncherHalloween")
         val normal = ComponentName(context.packageName, "$base.LauncherNormal")
         pm.setComponentEnabledSetting(
-            halloween,
-            if (Holiday.HALLOWEEN) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+            seasonal,
+            if (Holiday.CHRISTMAS) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
             else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
             PackageManager.DONT_KILL_APP,
         )
         pm.setComponentEnabledSetting(
             normal,
-            if (Holiday.HALLOWEEN) PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+            if (Holiday.CHRISTMAS) PackageManager.COMPONENT_ENABLED_STATE_DISABLED
             else PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
             PackageManager.DONT_KILL_APP,
         )
