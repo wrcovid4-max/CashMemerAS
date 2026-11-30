@@ -41,6 +41,10 @@ object AiChatHistory {
         }.getOrDefault(emptyList())
     }
 
+    fun clear(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply()
+    }
+
     fun save(context: Context, chats: List<SavedChat>) {
         val array = JSONArray()
         chats.take(LIMIT).forEach { chat ->
