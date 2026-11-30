@@ -2,6 +2,7 @@ package com.cashmemer.core.model
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import java.util.UUID
 
 /** Payment methods shown as the chip grid on the new-receipt form. */
 enum class PaymentType(val label: String) {
@@ -181,6 +182,8 @@ data class Product(
     /** Price-list entries are the quick-pick shortlist, kept out of stock totals. */
     val inPriceList: Boolean = false,
     val updatedAt: Long = System.currentTimeMillis(),
+    /** Stable cross-platform identity; numeric id remains the local Room key. */
+    val syncId: String = UUID.randomUUID().toString(),
 ) {
     val lowStock: Boolean get() = !archived && stock > 0 && stock <= LOW_STOCK_THRESHOLD
     val sellValue: Double get() = stock * price
@@ -201,6 +204,8 @@ data class Member(
     val photoUri: String? = null,
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = createdAt,
+    /** Stable cross-platform identity; numeric id remains the local Room key. */
+    val syncId: String = UUID.randomUUID().toString(),
 )
 
 /** One USD-base exchange rate row. */
