@@ -200,6 +200,7 @@ data class Member(
     val address: String = "",
     val photoUri: String? = null,
     val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = createdAt,
 )
 
 /** One USD-base exchange rate row. */
