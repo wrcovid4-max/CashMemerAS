@@ -13,7 +13,7 @@ import com.cashmemer.core.model.Receipt
 
 @Database(
     entities = [Receipt::class, Product::class, Member::class, CurrencyRate::class],
-    version = 10,
+    version = 11,
     exportSchema = true,
 )
 abstract class CashMemerDatabase : RoomDatabase() {
@@ -102,6 +102,23 @@ abstract class CashMemerDatabase : RoomDatabase() {
             }
         }
 
+        /** v10 -> v11: stable UUIDs for products and members while preserving local numeric IDs. */
+        private val MIGRATION_10_11 = object : Migration(10, 11) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE products ADD COLUMN syncId TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE members ADD COLUMN syncId TEXT NOT NULL DEFAULT ''")
+                listOf("products", "members").forEach { table ->
+                    db.query("SELECT id FROM $table").use { cursor ->
+                        while (cursor.moveToNext()) {
+                            val id = cursor.getLong(0)
+                            val stable = java.util.UUID.randomUUID().toString()
+                            db.execSQL("UPDATE $table SET syncId = ? WHERE id = ?", arrayOf(stable, id))
+                        }
+                    }
+                }
+            }
+        }
+
         @Volatile
         private var instance: CashMemerDatabase? = null
 
@@ -114,7 +131,7 @@ abstract class CashMemerDatabase : RoomDatabase() {
                 )
                     // Real migrations, not destructive fallback — a shop's
                     // history must survive an app update.
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
                     .fallbackToDestructiveMigrationOnDowngrade()
                     .build()
                     .also { instance = it }
