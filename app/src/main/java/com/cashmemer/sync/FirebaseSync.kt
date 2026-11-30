@@ -163,15 +163,19 @@ object FirebaseSync {
             val repository = CashMemerRepository.get(context)
             val root = FirebaseFirestore.getInstance().collection("users").document(uid)
 
-            val receipts = root.collection("receipts").get().await().toReceipts()
             val products = root.collection("products").get().await().toProducts()
             val members = root.collection("members").get().await().toMembers()
-
-            check(receipts.isNotEmpty() || products.isNotEmpty() || members.isNotEmpty()) {
+            check(products.isNotEmpty() || members.isNotEmpty() ||
+                root.collection("receipts").get().await().documents.isNotEmpty()) {
                 "Nothing found in the cloud for this account"
             }
 
-            repository.replaceAll(receipts, products, members)
+            // Restore the catalogue first so UUID member references in receipts can be
+            // translated to this device's local numeric Room IDs.
+            repository.replaceAll(emptyList(), products, members)
+            val memberIdsBySyncId = repository.allMembersOnce().associate { it.syncId to it.id }
+            val receipts = root.collection("receipts").get().await().toReceipts(memberIdsBySyncId)
+            repository.replaceReceipts(receipts)
             receipts.size + products.size + members.size
         }
     }
