@@ -41,8 +41,13 @@ object AppSounds {
                 "kingdom_of_falling_snow", "raw", context.packageName
             )
             if (trackId == 0) null else MediaPlayer.create(
-                context.applicationContext, trackId, musicAttributes, 0
-            ) ?: MediaPlayer.create(context.applicationContext, trackId)
+                context.applicationContext, trackId
+            )?.apply {
+                // The four-argument create overload is API 31+, while this app
+                // supports Android 8.0 (API 26). Apply attributes after the
+                // compatible create overload so older devices can play music too.
+                setAudioAttributes(musicAttributes)
+            }
         }.getOrNull()?.also { created ->
             created.isLooping = true
             created.setVolume(0.42f, 0.42f)
