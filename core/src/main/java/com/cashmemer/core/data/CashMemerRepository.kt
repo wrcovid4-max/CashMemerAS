@@ -122,7 +122,7 @@ class CashMemerRepository private constructor(context: Context) {
         var changed = 0
         for (incoming in remote) {
             if (incoming.syncId.isBlank()) continue
-            val existing = bySyncId[incoming.syncId] ?: byLegacyId[incoming.id.takeIf { it > 0L }]
+            val existing = bySyncId[incoming.syncId] ?: incoming.id.takeIf { it > 0L }?.let { byLegacyId[it] }
             if (existing != null) {
                 if (incoming.updatedAt > existing.updatedAt) {
                     members.upsert(incoming.copy(id = existing.id, syncId = existing.syncId))
