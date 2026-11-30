@@ -147,7 +147,7 @@ class CashMemerRepository private constructor(context: Context) {
     suspend fun deleteProduct(product: Product) = products.delete(product)
 
     suspend fun setProductArchived(id: Long, archived: Boolean) =
-        products.setArchived(id, archived)
+        products.setArchived(id, archived, System.currentTimeMillis())
 
     // ---- Members ------------------------------------------------------------
 
