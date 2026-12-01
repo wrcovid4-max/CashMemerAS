@@ -1,21 +1,17 @@
 package com.cashmemer.core.ui.theme
 
 /**
- * Central seasonal feature switches.
+ * Local-safe defaults for seasonal feature switches.
  *
- * Keep all holiday enable/disable controls here so decorations and audio can
- * be managed independently without deleting or editing effect implementations.
+ * Remote Config may change these values, but the bundled defaults keep the
+ * app fully functional offline and when Firebase is not configured.
  */
 object Holiday {
-    // MARK: - Visual themes
-    const val HALLOWEEN_DECORATIONS = false
-    const val CHRISTMAS_DECORATIONS = true
+    @Volatile var HALLOWEEN_DECORATIONS: Boolean = false
+    @Volatile var CHRISTMAS_DECORATIONS: Boolean = true
+    @Volatile var HALLOWEEN_SOUND_EFFECTS: Boolean = false
+    @Volatile var CHRISTMAS_MUSIC: Boolean = true
 
-    // MARK: - Seasonal audio
-    const val HALLOWEEN_SOUND_EFFECTS = false
-    const val CHRISTMAS_MUSIC = true
-
-    // Backwards-compatible aliases for existing call sites.
-    const val HALLOWEEN = HALLOWEEN_DECORATIONS
-    const val CHRISTMAS = CHRISTMAS_DECORATIONS
+    val HALLOWEEN: Boolean get() = HALLOWEEN_DECORATIONS
+    val CHRISTMAS: Boolean get() = CHRISTMAS_DECORATIONS
 }
