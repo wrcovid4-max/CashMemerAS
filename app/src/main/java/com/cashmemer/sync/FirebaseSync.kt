@@ -370,10 +370,10 @@ object FirebaseSync {
     /** Maps the original cashMemos schema: display-case fields and an items array. */
     private fun QuerySnapshot.toLegacyReceipts(memberIdsBySyncId: Map<String, Long> = emptyMap()): List<Receipt> = documents.mapNotNull { doc ->
         val id = doc.getLong("id") ?: doc.id.toLongOrNull() ?: return@mapNotNull null
-        val createdAt = doc.getLong("timestamp").takeIf { it > 0L }
+        val createdAt = doc.getLong("timestamp")?.takeIf { it > 0L }
             ?: doc.getTimestamp("createdAt")?.toDate()?.time ?: return@mapNotNull null
-        val updatedAt = doc.getLong("lastModified").takeIf { it > 0L }
-            ?: doc.getLong("lastSynced").takeIf { it > 0L } ?: createdAt
+        val updatedAt = doc.getLong("lastModified")?.takeIf { it > 0L }
+            ?: doc.getLong("lastSynced")?.takeIf { it > 0L } ?: createdAt
         val rows = (doc.get("items") as? List<*>)?.mapNotNull { value ->
             val item = value as? Map<*, *> ?: return@mapNotNull null
             val name = item["name"] as? String ?: item["productName"] as? String ?: return@mapNotNull null
