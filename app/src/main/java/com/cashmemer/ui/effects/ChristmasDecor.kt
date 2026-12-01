@@ -3,6 +3,12 @@ package com.cashmemer.ui.effects
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -10,15 +16,32 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import kotlin.math.sin
 
-/** Christmas trees and a restrained string of lights on every screen. */
+/** Oversized, edge-cropped Christmas tree with gently blinking lights. */
 @Composable
 fun ChristmasDecor() {
+    var frame by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(Unit) { while (true) withFrameNanos { frame = it } }
     Canvas(Modifier.fillMaxSize()) {
+        if (frame == Long.MIN_VALUE) return@Canvas
+        val time = frame / 1_000_000_000f
         val unit = minOf(size.width, size.height)
         val smallTreeSize = (unit * 0.16f).coerceIn(48f, 96f)
         val largeTreeSize = (size.height * 0.56f).coerceIn(260f, size.height * 0.70f)
-        drawTree(Offset(largeTreeSize * 0.34f, size.height - largeTreeSize * 0.48f), largeTreeSize)
-        drawTree(Offset(size.width - smallTreeSize * 0.72f, size.height - smallTreeSize * 0.62f), smallTreeSize)
+
+        // Keep the large tree anchored at the bottom-left/centre, cropped by the
+        // screen edges like the supplied reference; its lower trunk remains visible.
+        drawTree(
+            Offset(size.width * 0.43f, size.height - largeTreeSize * 0.48f),
+            largeTreeSize,
+            time,
+            large = true
+        )
+        drawTree(
+            Offset(size.width - smallTreeSize * 0.72f, size.height - smallTreeSize * 0.62f),
+            smallTreeSize,
+            time,
+            large = false
+        )
 
         val garlandY = 14f
         val points = 12
@@ -30,18 +53,23 @@ fun ChristmasDecor() {
                 val py = garlandY + sin((i - 1) * 0.55f) * 5f + 5f
                 drawLine(Color(0xFF47734A).copy(alpha = 0.55f), Offset(px, py), Offset(x, y), 1.4f)
             }
-            val bulb = when (i % 4) {
-                0 -> Color(0xFFE34A4A)
-                1 -> Color(0xFFFFD166)
-                2 -> Color(0xFF6CCB91)
-                else -> Color(0xFF75B8F0)
-            }
-            drawCircle(bulb.copy(alpha = 0.85f), 3.2f, Offset(x, y + 4f))
+            val bulb = festiveLights[i % festiveLights.size]
+            val blink = (0.28f + 0.72f * ((sin(time * 2.7f + i * 1.35f) + 1f) / 2f))
+            drawCircle(bulb.copy(alpha = blink * 0.22f), 7f, Offset(x, y + 4f))
+            drawCircle(bulb.copy(alpha = blink), 3.8f, Offset(x, y + 4f))
         }
     }
 }
 
-private fun DrawScope.drawTree(c: Offset, s: Float) {
+private val festiveLights = listOf(
+    Color(0xFFFFD166),
+    Color(0xFFE34A4A),
+    Color(0xFF75B8F0),
+    Color(0xFF6CCB91),
+    Color(0xFFFFF1A8)
+)
+
+private fun DrawScope.drawTree(c: Offset, s: Float, time: Float, large: Boolean) {
     val green = Color(0xFF1F7045)
     val tiers = listOf(
         Triple(0.0f, 0.28f, 0.48f),
@@ -57,13 +85,29 @@ private fun DrawScope.drawTree(c: Offset, s: Float) {
         }
         drawPath(path, green)
     }
-    drawRect(Color(0xFF8B5A35), Offset(c.x - s * 0.07f, c.y + s * 0.42f), androidx.compose.ui.geometry.Size(s * 0.14f, s * 0.16f))
-    val lights = listOf(Color(0xFFFFD166), Color(0xFFE34A4A), Color(0xFF75B8F0), Color(0xFF6CCB91))
-    for (i in 0 until (s / 16f).toInt().coerceAtLeast(5)) {
-        val y = c.y - s * 0.25f + i * s * 0.13f
-        val x = c.x + if (i % 2 == 0) s * 0.13f else -s * 0.15f
-        drawCircle(lights[i % lights.size], s * 0.035f, Offset(x, y))
+
+    // Move the trunk slightly upward so a section is visible at the bottom edge.
+    val trunkTop = c.y + s * 0.34f
+    drawRect(
+        Color(0xFF8B5A35),
+        Offset(c.x - s * 0.07f, trunkTop),
+        androidx.compose.ui.geometry.Size(s * 0.14f, s * 0.22f)
+    )
+
+    // A zig-zag string of bulbs that pulse independently between bright and dim.
+    val count = if (large) 15 else 7
+    for (i in 0 until count) {
+        val progress = (i + 1f) / (count + 1f)
+        val y = c.y - s * 0.30f + progress * s * 0.66f
+        val halfWidthAtY = s * (0.12f + progress * 0.54f)
+        val x = c.x + if (i % 2 == 0) halfWidthAtY * 0.48f else -halfWidthAtY * 0.48f
+        val bulb = festiveLights[i % festiveLights.size]
+        val pulse = 0.18f + 0.82f * ((sin(time * 3.1f + i * 1.7f) + 1f) / 2f)
+        val radius = if (large) s * 0.012f else s * 0.035f
+        drawCircle(bulb.copy(alpha = pulse * 0.24f), radius * 2.4f, Offset(x, y))
+        drawCircle(bulb.copy(alpha = pulse), radius, Offset(x, y))
     }
+
     val star = Path().apply {
         moveTo(c.x, c.y - s * 0.57f)
         lineTo(c.x + s * 0.055f, c.y - s * 0.48f)
