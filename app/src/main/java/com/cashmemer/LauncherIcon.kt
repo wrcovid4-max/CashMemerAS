@@ -6,28 +6,30 @@ import android.content.pm.PackageManager
 import com.cashmemer.core.ui.theme.Holiday
 
 /**
- * Selects seasonal launcher artwork without allowing a missing optional alias
- * to crash application startup. The aliases are declared in AndroidManifest.xml.
+ * Selects the seasonal launcher artwork without allowing a missing optional alias
+ * to crash application startup. Christmas currently uses the normal app icon;
+ * only the Halloween alias is switched on for Halloween.
  */
 object LauncherIcon {
     fun apply(context: Context) {
         val pm = context.packageManager
         val packageName = context.packageName
         val normal = ComponentName(packageName, "$packageName.LauncherNormal")
-        val seasonal = ComponentName(packageName, "$packageName.LauncherHalloween")
+        val halloween = ComponentName(packageName, "$packageName.LauncherHalloween")
 
-        // Check aliases against the installed/merged manifest, including disabled entries.
         val normalExists = componentExists(pm, normal)
-        val seasonalExists = componentExists(pm, seasonal)
+        val halloweenExists = componentExists(pm, halloween)
 
-        // Enable the intended icon first. If an alias is missing in a build variant,
-        // leave the manifest's default launcher state alone rather than crashing.
-        if (Holiday.CHRISTMAS && seasonalExists) {
-            setEnabledSafely(pm, seasonal, true)
+        if (Holiday.HALLOWEEN && halloweenExists) {
+            // Enable the seasonal alias first, then disable the normal one.
+            setEnabledSafely(pm, halloween, true)
             if (normalExists) setEnabledSafely(pm, normal, false)
-        } else if (!Holiday.CHRISTMAS && normalExists) {
-            setEnabledSafely(pm, normal, true)
-            if (seasonalExists) setEnabledSafely(pm, seasonal, false)
+        } else {
+            // Christmas has decorations, but no separate Christmas launcher alias.
+            // Keep LauncherNormal enabled so Android Studio and the launcher can
+            // always resolve the standard launch component.
+            if (normalExists) setEnabledSafely(pm, normal, true)
+            if (halloweenExists) setEnabledSafely(pm, halloween, false)
         }
     }
 
