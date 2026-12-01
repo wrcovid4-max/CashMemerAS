@@ -50,11 +50,13 @@ class MainActivity : AppCompatActivity() {
         LauncherIcon.apply(this)
         handleBarcodeIntent(intent)
 
-        val settingsFlow = (application as CashMemerApplication).settingsStore.settings
+        val app = application as CashMemerApplication
+        val settingsFlow = app.settingsStore.settings
 
         setContent {
             val settings by settingsFlow.collectAsState(initial = AppSettings())
-            LaunchedEffect(settings.appSounds) {
+            val remoteFlags by app.remoteFeatureConfig.flags.collectAsState()
+            LaunchedEffect(settings.appSounds, remoteFlags.christmasMusic) {
                 AppSounds.enabled = settings.appSounds
                 if (Holiday.CHRISTMAS_MUSIC && settings.appSounds) {
                     AppSounds.startMusic(this@MainActivity)
@@ -78,11 +80,10 @@ class MainActivity : AppCompatActivity() {
                             CashMemerApp(settings = settings)
                         }
                     }
-                    if (Holiday.CHRISTMAS_DECORATIONS) ChristmasSnowfall()
-                    if (Holiday.CHRISTMAS_DECORATIONS) SantaReindeerFlyby()
-                    if (Holiday.CHRISTMAS_DECORATIONS) ChristmasDecor()
-                    // The Santa rope descent is a tablet easter egg, matching the iPad experience.
-                    if (Holiday.CHRISTMAS_DECORATIONS && LocalConfiguration.current.screenWidthDp >= 600) {
+                    if (remoteFlags.christmasDecorations) ChristmasSnowfall()
+                    if (remoteFlags.christmasDecorations) SantaReindeerFlyby()
+                    if (remoteFlags.christmasDecorations) ChristmasDecor()
+                    if (remoteFlags.christmasDecorations && LocalConfiguration.current.screenWidthDp >= 600) {
                         SantaRopeDrop()
                     }
                 }
@@ -126,7 +127,6 @@ class MainActivity : AppCompatActivity() {
     }
 }
 
-/** Dark status bar icons on light backgrounds, light icons on dark ones. */
 @Composable
 private fun SystemBarIcons() {
     val view = LocalView.current
