@@ -1,6 +1,5 @@
 package com.cashmemer.ui.effects
 
-import android.graphics.Paint
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -26,7 +25,7 @@ object LeafPerches {
     fun active(seconds: Float): List<Rect> = emptyList()
 }
 
-/** Larger, denser snowfall mixed with falling football ornaments. */
+/** Larger, denser snowfall with softly falling snowballs (not footballs). */
 @Composable
 fun ChristmasSnowfall() {
     var frame by remember { mutableLongStateOf(0L) }
@@ -34,9 +33,6 @@ fun ChristmasSnowfall() {
     Canvas(Modifier.fillMaxSize()) {
         if (frame == Long.MIN_VALUE) return@Canvas
         val time = frame / 1_000_000_000f
-        val emojiPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            textAlign = Paint.Align.CENTER
-        }
         for (i in 0 until 104) {
             val seed = i.toFloat()
             val baseX = (i * 83.17f + 23f) % size.width.coerceAtLeast(1f)
@@ -44,14 +40,22 @@ fun ChristmasSnowfall() {
             val y = (time * speed + i * 67f) % (size.height + 64f) - 32f
             val x = baseX + sin(time * (0.48f + (i % 5) * 0.11f) + seed) * (12f + (i % 6) * 3f)
             if (i % 4 == 0) {
-                emojiPaint.textSize = 26f + (i % 3) * 3f
-                drawContext.canvas.nativeCanvas.drawText("⚽", x, y + emojiPaint.textSize * 0.34f, emojiPaint)
+                drawSnowball(Offset(x, y), 11f + (i % 4) * 2.2f, 0.76f + (i % 3) * 0.08f)
             } else {
-                val radius = 10f + (i % 4) * 2f
-                drawSnowflake(Offset(x, y), radius, time * (0.18f + (i % 3) * 0.08f), 0.58f + (i % 5) * 0.08f)
+                val radius = 16f + (i % 4) * 2.8f
+                drawSnowflake(Offset(x, y), radius, time * (0.18f + (i % 3) * 0.08f), 0.66f + (i % 5) * 0.065f)
             }
         }
     }
+}
+
+private fun DrawScope.drawSnowball(center: Offset, radius: Float, alpha: Float) {
+    drawCircle(Color(0xFFDCEBFA).copy(alpha = alpha), radius, Offset(center.x + 1.2f, center.y + 1.8f))
+    drawCircle(Color.White.copy(alpha = alpha), radius * 0.88f, center)
+    drawCircle(Color(0xFFB9D8F2).copy(alpha = alpha * 0.58f), radius * 0.22f,
+        Offset(center.x + radius * 0.28f, center.y + radius * 0.24f))
+    drawCircle(Color.White.copy(alpha = alpha * 0.9f), radius * 0.17f,
+        Offset(center.x - radius * 0.3f, center.y - radius * 0.32f))
 }
 
 private fun DrawScope.drawSnowflake(center: Offset, radius: Float, angle: Float, alpha: Float) {
@@ -61,7 +65,7 @@ private fun DrawScope.drawSnowflake(center: Offset, radius: Float, angle: Float,
             val a = arm * (Math.PI.toFloat() / 3f)
             val dx = cos(a) * radius
             val dy = sin(a) * radius
-            drawLine(colour, center, Offset(center.x + dx, center.y + dy), strokeWidth = 2.5f)
+            drawLine(colour, center, Offset(center.x + dx, center.y + dy), strokeWidth = 3.5f)
             val branchLength = radius * 0.38f
             val branchX = center.x + dx * 0.62f
             val branchY = center.y + dy * 0.62f
@@ -69,9 +73,9 @@ private fun DrawScope.drawSnowflake(center: Offset, radius: Float, angle: Float,
                 val branchAngle = a + side * 0.78f
                 drawLine(colour, Offset(branchX, branchY),
                     Offset(branchX - cos(branchAngle) * branchLength, branchY - sin(branchAngle) * branchLength),
-                    strokeWidth = 2.1f)
+                    strokeWidth = 2.8f)
             }
         }
-        drawCircle(Color.White.copy(alpha = alpha), radius = 2.2f, center = center)
+        drawCircle(Color.White.copy(alpha = alpha), radius = 3f, center = center)
     }
 }
