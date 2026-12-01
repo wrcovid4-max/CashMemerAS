@@ -13,15 +13,21 @@ import android.print.PrintManager
 import androidx.core.content.FileProvider
 import com.cashmemer.core.data.MassPrintOption
 import com.cashmemer.core.model.Receipt
-import com.cashmemer.core.util.Format
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /** Turns a rendered receipt PDF into a print job or a share sheet. */
 object ReceiptOutput {
 
     private const val PDF_MIME = "application/pdf"
+
+    private val dateFormatter = DateTimeFormatter.ofPattern("dd-MM-yyyy", Locale.ROOT)
+    private val timeFormatter = DateTimeFormatter.ofPattern("HH-mm-ss", Locale.ROOT)
 
     fun pagesFor(option: MassPrintOption): ReceiptPages = when (option) {
         MassPrintOption.PAGE_1 -> ReceiptPages.PAGE_1
@@ -30,29 +36,27 @@ object ReceiptOutput {
     }
 
     /**
-     * Names the file the way the original app did:
-     * `Receipt_41___Mart_Example___20260801_22_32_29___Cash_Memer.pdf`
-     * — the store name matters because these end up in a Downloads folder
-     * alongside everything else.
+     * Single-receipt PDF names use the receipt's creation timestamp, never the
+     * later export time: #12-2026 | 27-01-2026 | 14-35-09.pdf.
+     *
+     * Slashes and colons from the requested human-readable format are replaced
+     * with hyphens because they are path separators / reserved filename characters.
      */
     fun outputFile(context: Context, receipts: List<Receipt>): File {
-        val stamp = Format.fileStamp(System.currentTimeMillis())
-
         val name = if (receipts.size == 1) {
             val receipt = receipts.first()
-            "Receipt_${receipt.id}___${receipt.placeName.forFileName()}___${stamp}___Cash_Memer.pdf"
+            val created = Instant.ofEpochMilli(receipt.createdAt).atZone(ZoneId.systemDefault())
+            val receiptNumber = "#${receipt.id}-${created.year}"
+            val date = dateFormatter.format(created)
+            val time = timeFormatter.format(created)
+            "$receiptNumber | $date | $time.pdf"
         } else {
-            "Receipts_${receipts.size}___${stamp}___Cash_Memer.pdf"
+            val stamp = timeFormatter.format(Instant.now().atZone(ZoneId.systemDefault()))
+            "Receipts_${receipts.size}_$stamp.pdf"
         }
 
         return File(File(context.cacheDir, "receipts"), name)
     }
-
-    /** Collapses anything not alphanumeric to single underscores. */
-    private fun String.forFileName(): String = trim()
-        .replace(Regex("[^A-Za-z0-9]+"), "_")
-        .trim('_')
-        .ifBlank { "Cash_Memer" }
 
     /** Hands the PDF to the system print dialog. */
     fun print(context: Context, file: File, jobName: String) {
@@ -124,7 +128,7 @@ object ReceiptOutput {
                 }
             }.onSuccess {
                 callback.onWriteFinished(arrayOf(PageRange.ALL_PAGES))
-            }.onFailure { error ->
+            }.onFailure {
                 callback.onWriteFailed(null)
             }
         }
