@@ -615,4 +615,6 @@
     <string name="pay_credit">Credit</string>
     <string name="cat_travel">Travel</string>
     <string name="cat_education">Education</string>
+    <string name="msg_signout_not_backed_up">Couldn\'t back up your receipts to the cloud, so you are still signed in. Tap Sign out again within a minute to sign out anyway; receipts that exist only on this phone will be lost.</string>
+    <string name="msg_receipt_not_uploaded">Saved on this phone, but it couldn\'t be uploaded to the cloud yet. It will upload on the next sync.</string>
 </resources>

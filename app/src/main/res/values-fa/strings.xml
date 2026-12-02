@@ -563,4 +563,6 @@
     <string name="pay_credit">نسیه</string>
     <string name="cat_travel">سفر</string>
     <string name="cat_education">آموزش</string>
+    <string name="msg_signout_not_backed_up">پشتیبان‌گیری رسیدها در ابر انجام نشد، پس همچنان وارد هستید. برای خروج به‌هرحال، ظرف یک دقیقه دوباره روی خروج بزنید؛ رسیدهایی که فقط روی این گوشی هستند از بین می‌روند.</string>
+    <string name="msg_receipt_not_uploaded">روی این گوشی ذخیره شد، اما هنوز در ابر بارگذاری نشد. در همگام‌سازی بعدی بارگذاری می‌شود.</string>
 </resources>

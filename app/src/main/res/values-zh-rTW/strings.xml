@@ -562,4 +562,6 @@
     <string name="pay_credit">賒賬</string>
     <string name="cat_travel">出行</string>
     <string name="cat_education">教育</string>
+    <string name="msg_signout_not_backed_up">無法將收據備份到雲端，因此你仍處於登入狀態。一分鐘內再次點選「登出」即可強制登出；只存在這支手機上的收據將會遺失。</string>
+    <string name="msg_receipt_not_uploaded">已儲存在這支手機上，但暫時無法上傳到雲端。將在下次同步時上傳。</string>
 </resources>

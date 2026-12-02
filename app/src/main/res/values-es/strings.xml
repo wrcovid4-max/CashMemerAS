@@ -561,4 +561,6 @@
     <string name="pay_credit">Crédito</string>
     <string name="cat_travel">Viajes</string>
     <string name="cat_education">Educación</string>
+    <string name="msg_signout_not_backed_up">No se pudo respaldar tus recibos en la nube, así que sigues con la sesión iniciada. Toca Cerrar sesión de nuevo en un minuto para salir de todos modos; los recibos que solo estén en este teléfono se perderán.</string>
+    <string name="msg_receipt_not_uploaded">Guardado en este teléfono, pero aún no se pudo subir a la nube. Se subirá en la próxima sincronización.</string>
 </resources>

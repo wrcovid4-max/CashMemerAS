@@ -757,7 +757,13 @@ class ReceiptFormViewModel(application: Application) : AndroidViewModel(applicat
             // Push the sale to the cloud immediately when signed in, so a lost
             // phone costs at most the receipt currently being typed.
             val saved = repository.receipt(id)
-            saved?.let { FirebaseSync.pushReceipt(getApplication<Application>(), it) }
+            saved?.let {
+                val app = getApplication<Application>()
+                if (FirebaseSync.pushReceipt(app, it).isFailure && FirebaseSync.signedInUid(app) != null) {
+                    // The receipt is safe on this phone and uploads on the next sync.
+                    _toasts.emit(str(R.string.msg_receipt_not_uploaded))
+                }
+            }
 
             // Auto-download PDF (Settings): the receipt's PDF goes straight to the chosen folder.
             if (account.autoDownloadPdf) saved?.let { downloadPdf(it, account) }

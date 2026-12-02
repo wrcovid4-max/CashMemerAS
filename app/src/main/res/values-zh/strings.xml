@@ -557,4 +557,6 @@
     <string name="pay_credit">赊账</string>
     <string name="cat_travel">出行</string>
     <string name="cat_education">教育</string>
+    <string name="msg_signout_not_backed_up">无法将收据备份到云端，因此你仍处于登录状态。一分钟内再次点击“退出登录”即可强制退出；仅保存在此手机上的收据将会丢失。</string>
+    <string name="msg_receipt_not_uploaded">已保存在此手机上，但暂时无法上传到云端。将在下次同步时上传。</string>
 </resources>

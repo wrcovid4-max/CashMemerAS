@@ -565,4 +565,6 @@
     <string name="pay_credit">اُدھار</string>
     <string name="cat_travel">سفر</string>
     <string name="cat_education">تعلیم</string>
+    <string name="msg_signout_not_backed_up">تہاڈیاں رسیداں کلاؤڈ وچ بیک اپ نہیں ہو سکیاں، اس لئی تسیں ہجے وی سائن ان او۔ پھر وی سائن آؤٹ کرن لئی اک منٹ وچ دوبارہ سائن آؤٹ دباؤ؛ صرف اس فون تے موجود رسیداں گواچ جاݨگیاں۔</string>
+    <string name="msg_receipt_not_uploaded">اس فون تے محفوظ ہو گیا، پر ہجے کلاؤڈ تے اپ لوڈ نہیں ہو سکیا۔ اگلی سنک وچ اپ لوڈ ہو جاؤ گا۔</string>
 </resources>

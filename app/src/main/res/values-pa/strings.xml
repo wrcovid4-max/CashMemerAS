@@ -564,4 +564,6 @@
     <string name="pay_credit">ਉਧਾਰ</string>
     <string name="cat_travel">ਸਫ਼ਰ</string>
     <string name="cat_education">ਸਿੱਖਿਆ</string>
+    <string name="msg_signout_not_backed_up">ਤੁਹਾਡੀਆਂ ਰਸੀਦਾਂ ਕਲਾਊਡ ਵਿੱਚ ਬੈਕਅੱਪ ਨਹੀਂ ਹੋ ਸਕੀਆਂ, ਇਸ ਲਈ ਤੁਸੀਂ ਅਜੇ ਵੀ ਸਾਈਨ ਇਨ ਹੋ। ਫਿਰ ਵੀ ਸਾਈਨ ਆਊਟ ਕਰਨ ਲਈ ਇੱਕ ਮਿੰਟ ਵਿੱਚ ਦੁਬਾਰਾ ਸਾਈਨ ਆਊਟ ਦਬਾਓ; ਸਿਰਫ਼ ਇਸ ਫ਼ੋਨ ਉੱਤੇ ਮੌਜੂਦ ਰਸੀਦਾਂ ਗੁਆਚ ਜਾਣਗੀਆਂ।</string>
+    <string name="msg_receipt_not_uploaded">ਇਸ ਫ਼ੋਨ ਉੱਤੇ ਸੇਵ ਹੋ ਗਿਆ, ਪਰ ਅਜੇ ਕਲਾਊਡ ਵਿੱਚ ਅੱਪਲੋਡ ਨਹੀਂ ਹੋ ਸਕਿਆ। ਅਗਲੇ ਸਿੰਕ ਵਿੱਚ ਅੱਪਲੋਡ ਹੋ ਜਾਵੇਗਾ।</string>
 </resources>

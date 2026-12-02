@@ -558,4 +558,6 @@
     <string name="pay_credit">آجل</string>
     <string name="cat_travel">السفر</string>
     <string name="cat_education">التعليم</string>
+    <string name="msg_signout_not_backed_up">تعذّر نسخ إيصالاتك احتياطيًا إلى السحابة، لذا ما زلت مسجّلاً الدخول. اضغط تسجيل الخروج مرة أخرى خلال دقيقة لتسجيل الخروج على أي حال؛ ستُفقد الإيصالات الموجودة على هذا الهاتف فقط.</string>
+    <string name="msg_receipt_not_uploaded">حُفظ على هذا الهاتف لكن تعذّر رفعه إلى السحابة حاليًا. سيُرفع في المزامنة التالية.</string>
 </resources>

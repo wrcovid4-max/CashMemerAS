@@ -605,4 +605,6 @@
     <string name="pay_credit">ادھار</string>
     <string name="cat_travel">سفر</string>
     <string name="cat_education">تعلیم</string>
+    <string name="msg_signout_not_backed_up">آپ کی رسیدیں کلاؤڈ پر محفوظ نہیں ہو سکیں، اس لیے آپ ابھی سائن اِن ہیں۔ پھر بھی سائن آؤٹ کرنے کے لیے ایک منٹ کے اندر دوبارہ سائن آؤٹ دبائیں؛ جو رسیدیں صرف اس فون پر ہیں وہ ختم ہو جائیں گی۔</string>
+    <string name="msg_receipt_not_uploaded">اس فون پر محفوظ ہو گیا، لیکن ابھی کلاؤڈ پر اپ لوڈ نہیں ہو سکا۔ اگلی سنک میں اپ لوڈ ہو جائے گا۔</string>
 </resources>

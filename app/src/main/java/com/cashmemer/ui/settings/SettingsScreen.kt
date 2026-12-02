@@ -253,8 +253,25 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             }
     }
 
+    private var signOutWarnedAt = 0L
+
     fun signOut(activityContext: Context) = launch {
         val app = getApplication<Application>()
+        // Signing out deletes this phone's copy, so bring the cloud copy up to date first. If that fails, keep the
+        // receipts and say so; tapping Sign out again within a minute signs out anyway, so a broken cloud setup
+        // can never trap the user.
+        if (FirebaseSync.signedInUid(app) != null) {
+            _syncing.value = true
+            val result = try { FirebaseSync.sync(app) } finally { _syncing.value = false }
+            if (result.isFailure) {
+                val now = System.currentTimeMillis()
+                if (now - signOutWarnedAt > 60_000L) {
+                    signOutWarnedAt = now
+                    _message.value = str(R.string.msg_signout_not_backed_up)
+                    return@launch
+                }
+            }
+        }
         // Disconnect first so no later background operation can repopulate the
         // local database after the user has explicitly logged out.
         FirebaseSync.signOut(app)

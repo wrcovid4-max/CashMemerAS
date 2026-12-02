@@ -16,7 +16,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import kotlin.math.sin
 
-/** Bottom-left Christmas scene with one oversized, deliberately cropped tree. */
+/** Christmas scene: one tree in the top-right corner, cropped by the screen edge, half the screen tall. */
 @Composable
 fun ChristmasDecor() {
     var frame by remember { mutableLongStateOf(0L) }
@@ -24,13 +24,14 @@ fun ChristmasDecor() {
     Canvas(Modifier.fillMaxSize()) {
         if (frame == Long.MIN_VALUE) return@Canvas
         val time = frame / 1_000_000_000f
-        val largeTreeSize = (size.height * 0.72f).coerceAtLeast(280f)
+        // The tree (star to trunk) is 1.13 x its size tall, and should be half the screen tall.
+        val largeTreeSize = (size.height * 0.5f / 1.13f).coerceAtLeast(160f)
 
-        // The hero tree is deliberately anchored on the bottom-left corner.
-        // Its centre sits on the screen edges, leaving roughly half outside
-        // the visible canvas horizontally and vertically.
+        // One tree in the top-right corner. Its centre line sits on the right edge of the screen,
+        // so only its left half is visible, as if the other half were outside the display.
+        val topMargin = size.height * 0.03f
         drawTree(
-            Offset(0f, size.height + largeTreeSize * 0.015f),
+            Offset(size.width, topMargin + largeTreeSize * 0.57f),
             largeTreeSize,
             time,
             large = true
