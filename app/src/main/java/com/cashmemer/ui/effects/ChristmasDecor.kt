@@ -16,7 +16,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import kotlin.math.sin
 
-/** Bottom-left Christmas scene: one oversized cropped tree followed by smaller trees. */
+/** Bottom-left Christmas scene with one oversized, deliberately cropped tree. */
 @Composable
 fun ChristmasDecor() {
     var frame by remember { mutableLongStateOf(0L) }
@@ -24,9 +24,7 @@ fun ChristmasDecor() {
     Canvas(Modifier.fillMaxSize()) {
         if (frame == Long.MIN_VALUE) return@Canvas
         val time = frame / 1_000_000_000f
-        val unit = minOf(size.width, size.height)
         val largeTreeSize = (size.height * 0.72f).coerceAtLeast(280f)
-        val smallTreeSize = (unit * 0.17f).coerceIn(54f, 112f)
 
         // The hero tree is deliberately anchored on the bottom-left corner.
         // Its centre sits on the screen edges, leaving roughly half outside
@@ -36,21 +34,6 @@ fun ChristmasDecor() {
             largeTreeSize,
             time,
             large = true
-        )
-
-        // Smaller trees continue the little forest along the bottom edge,
-        // immediately to the right of the oversized cropped tree.
-        drawTree(
-            Offset(largeTreeSize * 0.67f, size.height - smallTreeSize * 0.40f),
-            smallTreeSize,
-            time,
-            large = false
-        )
-        drawTree(
-            Offset(largeTreeSize * 0.91f, size.height - smallTreeSize * 0.36f),
-            smallTreeSize * 0.82f,
-            time + 0.8f,
-            large = false
         )
 
         // Keep the existing animated festive garland across the top.
