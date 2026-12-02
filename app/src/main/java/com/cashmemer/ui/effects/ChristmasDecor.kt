@@ -16,7 +16,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import kotlin.math.sin
 
-/** Christmas scene: one tree in the top-right corner, cropped by the screen edge, half the screen tall. */
+/** Christmas scene: one tree in the bottom-left corner, cropped by the screen edge, half the screen tall. */
 @Composable
 fun ChristmasDecor() {
     var frame by remember { mutableLongStateOf(0L) }
@@ -27,11 +27,10 @@ fun ChristmasDecor() {
         // The tree (star to trunk) is 1.13 x its size tall, and should be half the screen tall.
         val largeTreeSize = (size.height * 0.5f / 1.13f).coerceAtLeast(160f)
 
-        // One tree in the top-right corner. Its centre line sits on the right edge of the screen,
-        // so only its left half is visible, as if the other half were outside the display.
-        val topMargin = size.height * 0.03f
+        // One tree in the bottom-left corner. Its centre line sits on the left edge of the screen, so only its
+        // right half is visible, as if the other half were outside the display. The trunk rests on the bottom edge.
         drawTree(
-            Offset(size.width, topMargin + largeTreeSize * 0.57f),
+            Offset(0f, size.height - largeTreeSize * 0.56f),
             largeTreeSize,
             time,
             large = true
