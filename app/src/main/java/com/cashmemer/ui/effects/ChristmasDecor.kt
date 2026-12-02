@@ -16,7 +16,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import kotlin.math.sin
 
-/** Oversized, edge-cropped Christmas tree with gently blinking lights. */
+/** Bottom-left Christmas scene: one oversized cropped tree followed by smaller trees. */
 @Composable
 fun ChristmasDecor() {
     var frame by remember { mutableLongStateOf(0L) }
@@ -25,24 +25,35 @@ fun ChristmasDecor() {
         if (frame == Long.MIN_VALUE) return@Canvas
         val time = frame / 1_000_000_000f
         val unit = minOf(size.width, size.height)
-        val smallTreeSize = (unit * 0.16f).coerceIn(48f, 96f)
-        val largeTreeSize = (size.height * 0.56f).coerceIn(260f, size.height * 0.70f)
+        val largeTreeSize = (size.height * 0.72f).coerceAtLeast(280f)
+        val smallTreeSize = (unit * 0.17f).coerceIn(54f, 112f)
 
-        // Keep the large tree anchored at the bottom-left/centre, cropped by the
-        // screen edges like the supplied reference; its lower trunk remains visible.
+        // The hero tree is deliberately anchored on the bottom-left corner.
+        // Its centre sits on the screen edges, leaving roughly half outside
+        // the visible canvas horizontally and vertically.
         drawTree(
-            Offset(size.width * 0.43f, size.height - largeTreeSize * 0.48f),
+            Offset(0f, size.height + largeTreeSize * 0.015f),
             largeTreeSize,
             time,
             large = true
         )
+
+        // Smaller trees continue the little forest along the bottom edge,
+        // immediately to the right of the oversized cropped tree.
         drawTree(
-            Offset(size.width - smallTreeSize * 0.72f, size.height - smallTreeSize * 0.62f),
+            Offset(largeTreeSize * 0.67f, size.height - smallTreeSize * 0.40f),
             smallTreeSize,
             time,
             large = false
         )
+        drawTree(
+            Offset(largeTreeSize * 0.91f, size.height - smallTreeSize * 0.36f),
+            smallTreeSize * 0.82f,
+            time + 0.8f,
+            large = false
+        )
 
+        // Keep the existing animated festive garland across the top.
         val garlandY = 14f
         val points = 12
         for (i in 0 until points) {
@@ -54,7 +65,7 @@ fun ChristmasDecor() {
                 drawLine(Color(0xFF47734A).copy(alpha = 0.55f), Offset(px, py), Offset(x, y), 1.4f)
             }
             val bulb = festiveLights[i % festiveLights.size]
-            val blink = (0.28f + 0.72f * ((sin(time * 2.7f + i * 1.35f) + 1f) / 2f))
+            val blink = 0.28f + 0.72f * ((sin(time * 2.7f + i * 1.35f) + 1f) / 2f)
             drawCircle(bulb.copy(alpha = blink * 0.22f), 7f, Offset(x, y + 4f))
             drawCircle(bulb.copy(alpha = blink), 3.8f, Offset(x, y + 4f))
         }
@@ -71,22 +82,22 @@ private val festiveLights = listOf(
 
 private fun DrawScope.drawTree(c: Offset, s: Float, time: Float, large: Boolean) {
     val green = Color(0xFF1F7045)
+    val shadowGreen = Color(0xFF185B38)
     val tiers = listOf(
         Triple(0.0f, 0.28f, 0.48f),
         Triple(0.18f, 0.48f, 0.72f),
         Triple(0.38f, 0.7f, 0.98f),
     )
-    tiers.forEach { (top, halfWidth, bottom) ->
+    tiers.forEachIndexed { index, (top, halfWidth, bottom) ->
         val path = Path().apply {
             moveTo(c.x, c.y - s * 0.5f + s * top)
             lineTo(c.x - s * halfWidth, c.y - s * 0.5f + s * bottom)
             lineTo(c.x + s * halfWidth, c.y - s * 0.5f + s * bottom)
             close()
         }
-        drawPath(path, green)
+        drawPath(path, if (index == 2) shadowGreen else green)
     }
 
-    // Move the trunk slightly upward so a section is visible at the bottom edge.
     val trunkTop = c.y + s * 0.34f
     drawRect(
         Color(0xFF8B5A35),
@@ -94,7 +105,6 @@ private fun DrawScope.drawTree(c: Offset, s: Float, time: Float, large: Boolean)
         androidx.compose.ui.geometry.Size(s * 0.14f, s * 0.22f)
     )
 
-    // A zig-zag string of bulbs that pulse independently between bright and dim.
     val count = if (large) 15 else 7
     for (i in 0 until count) {
         val progress = (i + 1f) / (count + 1f)
