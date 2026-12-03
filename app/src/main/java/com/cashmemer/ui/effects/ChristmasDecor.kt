@@ -31,9 +31,9 @@ import kotlin.math.sin
 private val BOTTOM_BAR_CLEARANCE = 88.dp
 
 /**
- * Christmas scene: one tall, slim tree hugging the bottom-left edge. Its centre line is on the screen edge, so only the
- * right half shows. It is only about 15dp wide on screen, so it stays in the margin and doesn't cover text, and it ends above
- * the bottom tab bar. Plus the festive garland across the top.
+ * Christmas scene: one tall tree hugging the bottom-left edge. Its centre line is on the screen edge, so only the right half
+ * shows (about 26dp of foliage). The green part ends above the bottom tab bar; only the trunk continues down over the tab bar
+ * to the very bottom of the screen. Plus the festive garland across the top.
  */
 @Composable
 fun ChristmasDecor() {
@@ -48,7 +48,7 @@ fun ChristmasDecor() {
 
         val bottom = size.height - navBottomPx - clearancePx
         val height = size.height * 0.62f
-        drawSlimTree(centerX = 0f, topY = bottom - height, bottomY = bottom, halfWidth = 15.dp.toPx(), time = time)
+        drawSlimTree(centerX = 0f, topY = bottom - height, bottomY = bottom, trunkBottomY = size.height, halfWidth = 26.dp.toPx(), time = time)
 
         // Festive garland across the top.
         val garlandY = 14f
@@ -79,12 +79,11 @@ private val festiveLights = listOf(
 
 private val bauble = listOf(Color(0xFFD64545), Color(0xFFE9B949), Color(0xFF4F8FD8), Color(0xFFC9D4E0))
 
-/** A slim, layered fir with a glowing star, a blinking light garland and baubles. Drawn full-width; the screen edge crops it. */
-private fun DrawScope.drawSlimTree(centerX: Float, topY: Float, bottomY: Float, halfWidth: Float, time: Float) {
+/** A layered fir with a glowing star, a blinking light garland and baubles. Drawn full-width; the screen edge crops it. */
+private fun DrawScope.drawSlimTree(centerX: Float, topY: Float, bottomY: Float, trunkBottomY: Float, halfWidth: Float, time: Float) {
     val total = bottomY - topY
-    val trunkH = total * 0.06f
     val foliageTop = topY + total * 0.05f          // room above for the star
-    val foliageBottom = bottomY - trunkH
+    val foliageBottom = bottomY                    // the green part stops here; only the trunk goes lower
     val foliageH = foliageBottom - foliageTop
     val tiers = 9
 
@@ -93,12 +92,12 @@ private fun DrawScope.drawSlimTree(centerX: Float, topY: Float, bottomY: Float, 
     val light = Color(0xFF45AD72)
 
     // Trunk.
-    val trunkW = halfWidth * 0.32f
+    val trunkW = halfWidth * 0.30f
     drawRoundRect(
-        Color(0xFF6A4325),
-        topLeft = Offset(centerX - trunkW, foliageBottom - 3f),
-        size = Size(trunkW * 2f, trunkH + 3f),
-        cornerRadius = CornerRadius(trunkW * 0.3f)
+        Brush.horizontalGradient(listOf(Color(0xFF8A5A33), Color(0xFF5B3920)), startX = centerX, endX = centerX + trunkW),
+        topLeft = Offset(centerX - trunkW, foliageBottom - 6f),
+        size = Size(trunkW * 2f, trunkBottomY - foliageBottom + 6f),
+        cornerRadius = CornerRadius(trunkW * 0.25f)
     )
 
     // Foliage tiers, lowest first so each upper tier overlaps the one below.
