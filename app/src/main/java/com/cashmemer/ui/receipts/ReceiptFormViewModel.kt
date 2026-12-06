@@ -1,6 +1,8 @@
 package com.cashmemer.ui.receipts
 
 import com.cashmemer.core.data.SplitCodec
+import com.cashmemer.core.split.SplitPlan
+import com.cashmemer.core.split.afterItemRemoved
 import com.cashmemer.util.FriendlyError
 import com.cashmemer.core.network.ParsedReceipt
 import com.cashmemer.core.data.TaxBreakdownCodec
@@ -73,10 +75,8 @@ data class ReceiptFormState(
     val taxLines: List<TaxLine> = emptyList(),
     /** Other charges (delivery, packing) read from a scan. Added to the total. */
     val extraFees: Double = 0.0,
-    /** Whether the bill is split between two customers. */
-    val splitEnabled: Boolean = false,
-    /** What Customer 1 pays; null means an equal split. */
-    val splitFirstAmount: Double? = null,
+    /** How the bill is split between people; null when it is not split. */
+    val split: SplitPlan? = null,
     /** Settings: list each tax on its own line instead of one combined tax. */
     val showTaxBreakdown: Boolean = false,
     val cashGiven: Double = 0.0,
@@ -278,10 +278,11 @@ class ReceiptFormViewModel(application: Application) : AndroidViewModel(applicat
     fun setExtraFees(value: Double) = _state.update { it.copy(extraFees = value) }
 
     fun setSplitEnabled(on: Boolean) = _state.update {
-        it.copy(splitEnabled = on, splitFirstAmount = if (on) it.splitFirstAmount else null)
+        it.copy(split = if (on) (it.split ?: SplitPlan()) else null)
     }
 
-    fun setSplitFirst(value: Double?) = _state.update { it.copy(splitFirstAmount = value) }
+    /** Changes the split plan. The rules for each edit live in the tested helpers in core.split. */
+    fun updateSplit(change: (SplitPlan) -> SplitPlan) = _state.update { it.copy(split = it.split?.let(change)) }
 
     /** Applies a point chosen on the map, address and coordinates together. */
     fun setPickedLocation(address: String, latitude: Double, longitude: Double) =
@@ -392,7 +393,7 @@ class ReceiptFormViewModel(application: Application) : AndroidViewModel(applicat
     /** Sets an exact quantity on a line, for the stepper on the item row. */
     fun setItemQty(index: Int, qty: Double) = _state.update { current ->
         if (qty <= 0) {
-            current.copy(items = current.items.filterIndexed { i, _ -> i != index })
+            current.copy(items = current.items.filterIndexed { i, _ -> i != index }, split = current.split?.afterItemRemoved(index))
         } else {
             current.copy(
                 items = current.items.mapIndexed { i, item ->
@@ -403,7 +404,7 @@ class ReceiptFormViewModel(application: Application) : AndroidViewModel(applicat
     }
 
     fun removeItem(index: Int) = _state.update {
-        it.copy(items = it.items.filterIndexed { i, _ -> i != index })
+        it.copy(items = it.items.filterIndexed { i, _ -> i != index }, split = it.split?.afterItemRemoved(index))
     }
 
     fun setSignature(base64: String?) = _state.update { it.copy(signatureBase64 = base64) }
@@ -620,6 +621,7 @@ class ReceiptFormViewModel(application: Application) : AndroidViewModel(applicat
             taxPercent = if (parsed.taxes.isNotEmpty()) parsed.taxes.sumOf { it.percent }
             else parsed.taxPercent.takeIf { it > 0 } ?: base.taxPercent,
             items = parsed.items,
+            split = base.split?.copy(itemShares = emptyList()), // the lines changed, so who-shared-what no longer lines up
         )
     }
 
@@ -646,7 +648,7 @@ class ReceiptFormViewModel(application: Application) : AndroidViewModel(applicat
                     subtotal = current.subtotal,
                     discount = current.discountAmount,
                     taxPercent = current.taxPercent,
-                splitJson = SplitCodec.encode(current.splitEnabled, current.splitFirstAmount),
+                splitJson = SplitCodec.encode(current.split),
                     taxBreakdownJson = if (current.showTaxBreakdown) TaxBreakdownCodec.encode(current.taxLines) else "[]",
                     total = current.total,
                     extraFees = current.extraFees,
@@ -726,7 +728,7 @@ class ReceiptFormViewModel(application: Application) : AndroidViewModel(applicat
                 // the same as a fixed one and the receipt row stays simple.
                 discount = current.discountAmount,
                 taxPercent = current.taxPercent,
-                splitJson = SplitCodec.encode(current.splitEnabled, current.splitFirstAmount),
+                splitJson = SplitCodec.encode(current.split),
                 taxBreakdownJson = if (current.showTaxBreakdown) TaxBreakdownCodec.encode(current.taxLines) else "[]",
                 total = current.total,
                 extraFees = current.extraFees,
@@ -816,8 +818,7 @@ class ReceiptFormViewModel(application: Application) : AndroidViewModel(applicat
                 discount = receipt.discount,
                 taxPercent = receipt.taxPercent,
                 taxLines = TaxBreakdownCodec.decode(receipt.taxBreakdownJson),
-                splitEnabled = SplitCodec.isSplit(receipt.splitJson),
-                splitFirstAmount = SplitCodec.firstAmount(receipt.splitJson),
+                split = SplitCodec.decode(receipt.splitJson),
                 extraFees = receipt.extraFees,
                 cashGiven = receipt.cashGiven,
                 latitude = receipt.latitude,

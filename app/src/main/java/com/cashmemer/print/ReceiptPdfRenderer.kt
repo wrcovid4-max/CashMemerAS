@@ -1,6 +1,9 @@
 package com.cashmemer.print
 
 import com.cashmemer.core.data.SplitCodec
+import com.cashmemer.core.split.SplitEngine
+import com.cashmemer.core.split.SplitInput
+import com.cashmemer.core.split.SplitLine
 import com.cashmemer.core.data.TaxBreakdownCodec
 import android.content.Context
 import android.graphics.Bitmap
@@ -323,12 +326,17 @@ object ReceiptPdfRenderer {
             sheet.money("Extra / other fees:", receipt.extraFees, symbol, y, "+ ")
             y += ROW
         }
-        if (SplitCodec.isSplit(receipt.splitJson)) {
-            val first = SplitCodec.firstAmount(receipt.splitJson) ?: (receipt.total / 2)
-            sheet.money("Customer 1 pays:", first, symbol, y, "")
+        SplitCodec.decode(receipt.splitJson)?.let { plan ->
+            val lines = ReceiptItemCodec.decode(receipt.itemsJson).map { SplitLine(it.productName, it.lineTotal) }
+            val split = SplitEngine.compute(plan, SplitInput(lines, receipt.total))
+            sheet.write("Split between ${plan.people.size} people:", L, y)
             y += ROW
-            sheet.money("Customer 2 pays:", receipt.total - first, symbol, y, "")
-            y += ROW
+            split.rows.take(8).forEach { row ->
+                val tag = if (row.paid > 0.0 && row.paid + 0.004 >= row.owes) "  (paid)" else ""
+                sheet.money("${row.person.name.take(18)} pays:$tag", row.owes, symbol, y, "")
+                y += ROW
+            }
+            if (split.rows.size > 8) { sheet.write("+ ${split.rows.size - 8} more people", L, y); y += ROW }
         }
         sheet.write("GRAND TOTAL:", L, y, grandPaint)
         sheet.textRight("$symbol ${Format.amount(receipt.total)}", R, y)

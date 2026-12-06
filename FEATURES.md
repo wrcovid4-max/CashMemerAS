@@ -265,3 +265,13 @@ Read-only and driving-safe — no text entry, short lists.
 | **Never compiled** | **No Android SDK in the environment it was written in. Expect errors on first Gradle sync.** |
 
 - **Theme colour:** Settings → Appearance → Theme colour. Green (default), blue, red or yellow, in light and dark mode. Applies at once to every screen and is remembered.
+
+
+## Split the bill (Dec 2026)
+- Any number of people (2 to 20), five ways to divide: equal, shares, percent, exact amounts (one person can be left to pay the rest) and by item (each item is given to the people who shared it; tax, fees and discount follow in proportion or equally).
+- Money is split in whole paisa/cents, so the shares always add up to the bill exactly.
+- Record what each person has paid; "everyone paid their own share" and "one person paid it all" shortcuts; "Settle up" lists the fewest payments that even things out.
+- Problems (percentages not 100, amounts over or under the bill) are shown in plain words.
+- The memo prints every person's share (up to 8 lines); the split can be shared as text.
+- Receipts saved by older versions (two customers) open and print as before.
+- Logic and tests: `core/.../split/SplitEngine.kt`, `core/src/test/.../SplitEngineTest.kt`. Not compiled or run here.

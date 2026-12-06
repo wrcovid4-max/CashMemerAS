@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Split the bill. Other languages fall back to English until translated. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="split_title">Split the bill</string>
+    <string name="split_info">Share this bill between two or more people. Choose how: equally, by shares (a couple counts as 2), by percent, by exact amounts, or by item (each person pays for what they had, and tax and fees follow). You can also record who has paid and see who owes whom.</string>
+    <string name="split_mode_equal">Equal</string>
+    <string name="split_mode_shares">Shares</string>
+    <string name="split_mode_percent">Percent</string>
+    <string name="split_mode_exact">Amounts</string>
+    <string name="split_mode_item">By item</string>
+    <string name="split_person_name">Name</string>
+    <string name="split_shares">Shares</string>
+    <string name="split_percent">%</string>
+    <string name="split_amount">Amount</string>
+    <string name="split_rest">Rest</string>
+    <string name="split_paid">Paid</string>
+    <string name="split_add_person">Add person</string>
+    <string name="split_remove_person">Remove person</string>
+    <string name="split_make_100">Make it 100%</string>
+    <string name="split_items_title">Who had what</string>
+    <string name="split_items_info">Tap the names that shared each item. If nobody is picked, everyone shares it. A shared item is split equally between the people picked.</string>
+    <string name="split_extras_title">Tax, fees and discount</string>
+    <string name="split_extras_info">Choose how the tax, extra fees and discount are divided: in proportion to what each person had, or the same amount each.</string>
+    <string name="split_extras_prop">In proportion</string>
+    <string name="split_extras_equal">Equally</string>
+    <string name="split_summary_title">Each person pays</string>
+    <string name="split_owes">%1$s</string>
+    <string name="split_still_owes">owes %1$s</string>
+    <string name="split_gets_back">gets back %1$s</string>
+    <string name="split_settled">settled</string>
+    <string name="split_all_paid">Everyone paid their own share</string>
+    <string name="split_one_paid">One person paid it all</string>
+    <string name="split_clear_paid">Clear payments</string>
+    <string name="split_who_paid">Who paid the whole bill?</string>
+    <string name="split_settle_title">Settle up</string>
+    <string name="split_transfer">%1$s pays %2$s %3$s</string>
+    <string name="split_outstanding">Still to be paid: %1$s</string>
+    <string name="split_share_summary">Share the split</string>
+    <string name="split_share_subject">Bill split</string>
+    <string name="split_total_line">Bill total: %1$s</string>
+</resources>

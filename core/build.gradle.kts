@@ -73,4 +73,6 @@ dependencies {
     api(libs.androidx.datastore.preferences)
     api(libs.okhttp)
     api(libs.play.services.wearable)
+
+    testImplementation("junit:junit:4.13.2")
 }
