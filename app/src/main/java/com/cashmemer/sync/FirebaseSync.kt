@@ -231,6 +231,8 @@ object FirebaseSync {
         memberIdsBySyncId: Map<String, Long>,
     ): List<Receipt> {
         val current = root.collection("receipts").get(Source.SERVER).await().toReceipts(memberIdsBySyncId)
+        // The iOS app writes every memo twice: to `receipts` (read here) and, named by its UUID, to `cashMemos`.
+        // Those UUID-named copies are skipped inside toLegacyReceipts, so one memo never shows up twice.
         val legacy = root.collection("cashMemos").get(Source.SERVER).await().toLegacyReceipts(memberIdsBySyncId)
         return (legacy + current).groupBy { it.id }.values
             .mapNotNull { copies -> copies.maxByOrNull { it.updatedAt } }
@@ -369,6 +371,9 @@ object FirebaseSync {
 
     /** Maps the original cashMemos schema: display-case fields and an items array. */
     private fun QuerySnapshot.toLegacyReceipts(memberIdsBySyncId: Map<String, Long> = emptyMap()): List<Receipt> = documents.mapNotNull { doc ->
+        // A UUID-named document is an iOS mirror of a memo that is already in `receipts`; its numeric id is the iOS
+        // receipt number, which could collide with a different Android receipt.
+        if (doc.id.length == 36 && doc.id.count { it == '-' } == 4) return@mapNotNull null
         // A document whose id is not a positive whole number (the iOS app's UUID-named memos) is skipped here:
         // the iOS app also writes every memo to `receipts` with a numeric id, and that copy is the one read.
         val id = (doc.optLong("id") ?: doc.id.toLongOrNull())?.takeIf { it > 0L } ?: return@mapNotNull null
