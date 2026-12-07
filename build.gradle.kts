@@ -49,3 +49,20 @@ run {
         }
     }
 }
+
+// CI aid: print the first Kotlin compiler errors and the failing task as GitHub Actions annotations.
+run {
+    var count = 0
+    val listener = org.gradle.api.logging.StandardOutputListener { msg ->
+        val t = msg.toString().trim()
+        if ((t.startsWith("e: ") || t.contains("error:") || t.startsWith("ERROR:")) && count < 12) {
+            count++
+            println("::error title=Build error $count::" + t.replace("file:///home/runner/work/", "").take(450))
+        }
+    }
+    runCatching {
+        val out = (gradle as org.gradle.api.internal.GradleInternal).services.get(org.gradle.internal.logging.LoggingOutputInternal::class.java)
+        out.addStandardOutputListener(listener)
+        out.addStandardErrorListener(listener)
+    }
+}
