@@ -349,7 +349,7 @@ fun SettingsScreen(
     androidx.compose.runtime.LaunchedEffect(message) {
         if (message != null) { kotlinx.coroutines.delay(12_000); viewModel.consumeMessage() }
     }
-    Box(Modifier.fillMaxSize()) {
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 96.dp),
@@ -565,12 +565,12 @@ fun SettingsScreen(
     }
     message?.let { text ->
         androidx.compose.material3.Surface(
-            modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp).fillMaxWidth(),
+            modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter).padding(16.dp).fillMaxWidth(),
             shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
             color = MaterialTheme.colorScheme.inverseSurface,
             shadowElevation = 8.dp,
         ) {
-            Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.foundation.layout.Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 AppleText(
                     text = text,
                     color = MaterialTheme.colorScheme.inverseOnSurface,
