@@ -335,7 +335,7 @@ object FirebaseSync {
             id = doc.long("id"),
             placeName = doc.str("placeName"),
             locationAddress = doc.str("locationAddress"),
-            memberId = doc.getLong("memberId") ?: doc.getString("memberID")?.let { memberIdsBySyncId[it] } ?: doc.getString("memberUuid")?.let { memberIdsBySyncId[it] },
+            memberId = doc.optLong("memberId") ?: doc.optString("memberID")?.let { memberIdsBySyncId[it] } ?: doc.optString("memberUuid")?.let { memberIdsBySyncId[it] },
             customerName = doc.str("customerName"),
             customerPhone = doc.str("customerPhone"),
             customerEmail = doc.str("customerEmail"),
@@ -349,31 +349,33 @@ object FirebaseSync {
             cashGiven = doc.dbl("cashGiven"),
             extraFees = doc.dbl("extraFees"),
             taxBreakdownJson = doc.str("taxBreakdownJson").ifBlank { "[]" },
-            latitude = doc.getDouble("latitude"),
-            longitude = doc.getDouble("longitude"),
+            latitude = doc.optDouble("latitude"),
+            longitude = doc.optDouble("longitude"),
             issuerName = doc.str("issuerName"),
             issuerEmail = doc.str("issuerEmail"),
             notesPage1 = doc.str("notesPage1"),
             notesPage2 = doc.str("notesPage2"),
-            signatureBase64 = doc.getString("signatureBase64"),
+            signatureBase64 = doc.optString("signatureBase64"),
             itemsJson = doc.str("itemsJson").ifBlank { "[]" },
             annotationsJson = doc.str("annotationsJson").ifBlank { "[]" },
-            sourceImageUri = doc.getString("sourceImageUri"),
-            pinned = doc.getBoolean("pinned") ?: false,
+            sourceImageUri = doc.optString("sourceImageUri"),
+            pinned = doc.optBool("pinned") ?: false,
             createdAt = doc.long("createdAt"),
             // Documents written before updatedAt existed count as last changed when they were created.
             updatedAt = doc.long("updatedAt").takeIf { it > 0L } ?: doc.long("createdAt"),
             splitJson = doc.str("splitJson"),
         )
-    }
+    }.filter { it.id > 0L }
 
     /** Maps the original cashMemos schema: display-case fields and an items array. */
     private fun QuerySnapshot.toLegacyReceipts(memberIdsBySyncId: Map<String, Long> = emptyMap()): List<Receipt> = documents.mapNotNull { doc ->
-        val id = doc.getLong("id") ?: doc.id.toLongOrNull() ?: return@mapNotNull null
-        val createdAt = doc.getLong("timestamp")?.takeIf { it > 0L }
-            ?: doc.getTimestamp("createdAt")?.toDate()?.time ?: return@mapNotNull null
-        val updatedAt = doc.getLong("lastModified")?.takeIf { it > 0L }
-            ?: doc.getLong("lastSynced")?.takeIf { it > 0L } ?: createdAt
+        // A document whose id is not a positive whole number (the iOS app's UUID-named memos) is skipped here:
+        // the iOS app also writes every memo to `receipts` with a numeric id, and that copy is the one read.
+        val id = (doc.optLong("id") ?: doc.id.toLongOrNull())?.takeIf { it > 0L } ?: return@mapNotNull null
+        val createdAt = doc.optLong("timestamp")?.takeIf { it > 0L }
+            ?: doc.optTimestamp("createdAt")?.toDate()?.time ?: return@mapNotNull null
+        val updatedAt = doc.optLong("lastModified")?.takeIf { it > 0L }
+            ?: doc.optLong("lastSynced")?.takeIf { it > 0L } ?: createdAt
         val rows = (doc.get("items") as? List<*>)?.mapNotNull { value ->
             val item = value as? Map<*, *> ?: return@mapNotNull null
             val name = item["name"] as? String ?: item["productName"] as? String ?: return@mapNotNull null
@@ -394,29 +396,29 @@ object FirebaseSync {
             id = id,
             placeName = doc.str("place").ifBlank { doc.str("title") },
             locationAddress = doc.str("locationAddress"),
-            memberId = doc.getLong("memberId") ?: doc.getString("memberID")?.let { memberIdsBySyncId[it] }
-                ?: doc.getString("memberUuid")?.let { memberIdsBySyncId[it] },
+            memberId = doc.optLong("memberId") ?: doc.optString("memberID")?.let { memberIdsBySyncId[it] }
+                ?: doc.optString("memberUuid")?.let { memberIdsBySyncId[it] },
             customerName = doc.str("customerName"), customerPhone = doc.str("customerPhone"),
             customerEmail = doc.str("customerEmail"), currencyCode = doc.str("currency").ifBlank { "PKR" },
             category = category,
             paymentType = doc.str("paymentType").ifBlank { "CASH" }.uppercase().replace(" ", "_"),
             subtotal = doc.dbl("subtotal"), discount = doc.dbl("discountValue"),
-            taxPercent = doc.dbl("taxPercentage"), total = doc.getDouble("grandTotal") ?: doc.dbl("total"),
+            taxPercent = doc.dbl("taxPercentage"), total = doc.optDouble("grandTotal") ?: doc.dbl("total"),
             cashGiven = doc.dbl("cashGiven"), extraFees = doc.dbl("extraFees"),
             taxBreakdownJson = doc.str("taxBreakdownJson").ifBlank { "[]"},
-            latitude = doc.getDouble("latitude"), longitude = doc.getDouble("longitude"),
+            latitude = doc.optDouble("latitude"), longitude = doc.optDouble("longitude"),
             issuerName = doc.str("accountName"), issuerEmail = doc.str("accountEmail"),
             notesPage1 = doc.str("note"), notesPage2 = doc.str("notePage2"),
-            signatureBase64 = doc.getString("signatureBase64"),
+            signatureBase64 = doc.optString("signatureBase64"),
             itemsJson = org.json.JSONArray(rows).toString(),
             annotationsJson = doc.str("annotationsJson").ifBlank { "[]"},
-            sourceImageUri = null, pinned = doc.getBoolean("pinned") ?: false,
+            sourceImageUri = null, pinned = doc.optBool("pinned") ?: false,
             createdAt = createdAt, updatedAt = updatedAt, splitJson = doc.str("splitJson"),
         )
     }
     private fun QuerySnapshot.toProducts(): List<Product> = documents.mapNotNull { doc ->
-        val id = doc.getLong("id") ?: doc.id.toLongOrNull() ?: 0L
-        val syncId = doc.getString("productUuid") ?: doc.getString("syncId")
+        val id = doc.optLong("id") ?: doc.id.toLongOrNull() ?: 0L
+        val syncId = doc.optString("productUuid") ?: doc.optString("syncId")
             ?: doc.id.takeIf { it.length == 36 }
             ?: id.takeIf { it > 0L }?.let { java.util.UUID.nameUUIDFromBytes("CashMemerAS-product-$it".toByteArray()).toString() }
             ?: return@mapNotNull null
@@ -427,21 +429,21 @@ object FirebaseSync {
             barcode = doc.str("barcode"),
             brand = doc.str("brand").ifBlank { doc.str("notes") },
             category = doc.str("category"),
-            purchasePrice = doc.getDouble("purchasePrice") ?: doc.dbl("costPrice"),
-            price = doc.getDouble("price") ?: doc.dbl("sellingPrice"),
+            purchasePrice = doc.optDouble("purchasePrice") ?: doc.dbl("costPrice"),
+            price = doc.optDouble("price") ?: doc.dbl("sellingPrice"),
             taxPercent = doc.dbl("taxPercent"),
             stock = doc.dbl("stock"),
             unit = doc.str("unit").ifBlank { "piece" },
-            archived = doc.getBoolean("archived") ?: doc.getBoolean("isArchived") ?: false,
-            inPriceList = doc.getBoolean("inPriceList") ?: false,
+            archived = doc.optBool("archived") ?: doc.optBool("isArchived") ?: false,
+            inPriceList = doc.optBool("inPriceList") ?: false,
             updatedAt = doc.long("updatedAt").takeIf { it > 0L } ?: doc.long("lastUpdated"),
         )
     }
 
     private fun QuerySnapshot.toMembers(): List<Member> = documents.mapNotNull { doc ->
-        val id = doc.getLong("id") ?: doc.id.toLongOrNull() ?: 0L
-        val syncId = doc.getString("memberUuid") ?: doc.getString("syncId")
-            ?: doc.getString("id")?.takeIf { it.length == 36 }
+        val id = doc.optLong("id") ?: doc.id.toLongOrNull() ?: 0L
+        val syncId = doc.optString("memberUuid") ?: doc.optString("syncId")
+            ?: doc.optString("id")?.takeIf { it.length == 36 }
             ?: doc.id.takeIf { it.length == 36 }
             ?: id.takeIf { it > 0L }?.let { java.util.UUID.nameUUIDFromBytes("CashMemerAS-member-$it".toByteArray()).toString() }
             ?: return@mapNotNull null
@@ -452,20 +454,32 @@ object FirebaseSync {
             phone = doc.str("phone"),
             email = doc.str("email"),
             address = doc.str("address").ifBlank { doc.str("notes") },
-            photoUri = doc.getString("photoUri"),
-            createdAt = doc.getTimestamp("createdAt")?.toDate()?.time ?: doc.long("createdAt"),
-            updatedAt = doc.getTimestamp("updatedAt")?.toDate()?.time ?: doc.long("updatedAt").takeIf { it > 0L } ?: doc.long("createdAt"),
+            photoUri = doc.optString("photoUri"),
+            createdAt = doc.optTimestamp("createdAt")?.toDate()?.time ?: doc.long("createdAt"),
+            updatedAt = doc.optTimestamp("updatedAt")?.toDate()?.time ?: doc.long("updatedAt").takeIf { it > 0L } ?: doc.long("createdAt"),
         )
     }
 
-    private fun com.google.firebase.firestore.DocumentSnapshot.str(field: String): String =
-        getString(field).orEmpty()
+    // ---- Safe field readers ----------------------------------------------------------------------
+    // Firestore's own getString/getLong/getDouble THROW when a field holds a different type. The iOS app stores
+    // "id" as a UUID string and dates as Timestamps, where Android used numbers, so one such field used to make
+    // the whole sync fail before anything moved. These readers return null for a field of the wrong type instead.
 
-    private fun com.google.firebase.firestore.DocumentSnapshot.dbl(field: String): Double =
-        getDouble(field) ?: 0.0
+    private fun com.google.firebase.firestore.DocumentSnapshot.optString(field: String): String? = get(field) as? String
+    private fun com.google.firebase.firestore.DocumentSnapshot.optBool(field: String): Boolean? = get(field) as? Boolean
+    private fun com.google.firebase.firestore.DocumentSnapshot.optDouble(field: String): Double? = (get(field) as? Number)?.toDouble()
+    private fun com.google.firebase.firestore.DocumentSnapshot.optTimestamp(field: String): com.google.firebase.Timestamp? = get(field) as? com.google.firebase.Timestamp
 
-    private fun com.google.firebase.firestore.DocumentSnapshot.long(field: String): Long =
-        getLong(field) ?: 0L
+    /** A whole number, or a date (Timestamp) as milliseconds. null when the field is missing or holds text. */
+    private fun com.google.firebase.firestore.DocumentSnapshot.optLong(field: String): Long? = when (val v = get(field)) {
+        is Number -> v.toLong()
+        is com.google.firebase.Timestamp -> v.toDate().time
+        else -> null
+    }
+
+    private fun com.google.firebase.firestore.DocumentSnapshot.str(field: String): String = optString(field).orEmpty()
+    private fun com.google.firebase.firestore.DocumentSnapshot.dbl(field: String): Double = optDouble(field) ?: 0.0
+    private fun com.google.firebase.firestore.DocumentSnapshot.long(field: String): Long = optLong(field) ?: 0L
 
     /**
      * Minimal Task-to-coroutine bridge so this file does not pull in

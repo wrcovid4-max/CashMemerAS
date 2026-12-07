@@ -227,12 +227,12 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                         try {
                             FirebaseSync.sync(app)
                                 .onSuccess { count ->
-                                    _message.value = str(R.string.msg_synced_records, count)
+                                    _message.value = if (count == 0) str(R.string.msg_sync_up_to_date) else str(R.string.msg_synced_records, count)
                                 }
                                 .onFailure { error ->
                                     _message.value = FriendlyError.message(
                                         app, error, R.string.msg_sync_failed
-                                    )
+                                    ) + detail(error)
                                 }
                         } finally {
                             _syncing.value = false
@@ -252,6 +252,10 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                 }
             }
     }
+
+    /** The real reason in brackets after the friendly text, so a failure can be diagnosed instead of guessed. */
+    private fun detail(error: Throwable): String =
+        " (${error.javaClass.simpleName}: ${(error.message ?: "no message").replace('\n', ' ').take(160)})"
 
     private var signOutWarnedAt = 0L
 
@@ -295,13 +299,13 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         if (_syncing.value) return@launch
         _syncing.value = true
         block()
-            .onSuccess { _message.value = str(R.string.msg_synced_records, it) }
+            .onSuccess { _message.value = if (it == 0) str(R.string.msg_sync_up_to_date) else str(R.string.msg_synced_records, it) }
             .onFailure { error ->
                 _message.value = when (error) {
                     is FirebaseSync.NotConfiguredException ->
                         str(R.string.msg_no_google_services)
-                    is FirebaseSync.NotSignedInException -> str(R.string.msg_sign_in_first)
-                    else -> FriendlyError.message(getApplication<Application>(), error, R.string.msg_sync_failed)
+                    is FirebaseSync.NotSignedInException -> str(R.string.msg_session_expired)
+                    else -> FriendlyError.message(getApplication<Application>(), error, R.string.msg_sync_failed) + detail(error)
                 }
             }
         _syncing.value = false
@@ -340,9 +344,15 @@ fun SettingsScreen(
     val context = LocalContext.current
     val cloudReady = remember(context) { FirebaseSync.isConfigured(context) }
 
+    // The result of Sync, Restore and Back up used to be the last line of this long list, far below the buttons,
+    // so pressing them looked like nothing happened. It now floats at the bottom of the screen wherever you are.
+    androidx.compose.runtime.LaunchedEffect(message) {
+        if (message != null) { kotlinx.coroutines.delay(12_000); viewModel.consumeMessage() }
+    }
+    Box(Modifier.fillMaxSize()) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item {
@@ -552,15 +562,25 @@ fun SettingsScreen(
 
         item { AboutCard() }
 
-        message?.let { text ->
-            item {
+    }
+    message?.let { text ->
+        androidx.compose.material3.Surface(
+            modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp).fillMaxWidth(),
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+            color = MaterialTheme.colorScheme.inverseSurface,
+            shadowElevation = 8.dp,
+        ) {
+            Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 AppleText(
                     text = text,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = MaterialTheme.colorScheme.inverseOnSurface,
                     style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f).padding(vertical = 8.dp),
                 )
+                androidx.compose.material3.TextButton(onClick = viewModel::consumeMessage) { AppleText("OK", color = MaterialTheme.colorScheme.inversePrimary) }
             }
         }
+    }
     }
 }
 

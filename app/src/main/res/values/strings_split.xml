@@ -38,4 +38,6 @@
     <string name="split_share_summary">Share the split</string>
     <string name="split_share_subject">Bill split</string>
     <string name="split_total_line">Bill total: %1$s</string>
+    <string name="msg_sync_up_to_date">Sync finished. Everything on this phone and in the cloud is already up to date.</string>
+    <string name="msg_session_expired">Your Google session has ended. Tap Sign out, sign in again, then press Sync. Your cloud data is not deleted.</string>
 </resources>
