@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="members_search">Search members</string>
+    <string name="members_view_archive">View archived members</string>
+    <string name="members_view_active">Back to members</string>
+    <string name="members_archived_title">Archived members</string>
+    <string name="members_archive">Archive</string>
+    <string name="members_unarchive">Restore</string>
+    <string name="members_swipe_hint">Swipe a name to the left to archive it.</string>
+    <string name="members_swipe_hint_archived">Swipe a name to the left to restore it.</string>
+    <string name="members_archived_empty">No archived members.</string>
+    <string name="members_no_match">No members match your search.</string>
+</resources>

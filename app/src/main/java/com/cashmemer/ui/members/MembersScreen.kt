@@ -27,6 +27,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FileDownload
+import androidx.compose.material.icons.filled.Archive
+import androidx.compose.material.icons.filled.Unarchive
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -150,6 +154,13 @@ class MembersViewModel(application: Application) : AndroidViewModel(application)
     val members: StateFlow<List<Member>> = repository.observeMembers()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    val archived: StateFlow<List<Member>> = repository.observeArchivedMembers()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    fun setArchived(member: Member, archived: Boolean) {
+        viewModelScope.launch { repository.setMemberArchived(member.id, archived) }
+    }
+
     fun save(member: Member) {
         viewModelScope.launch { repository.saveMember(member) }
     }
@@ -159,11 +170,21 @@ class MembersViewModel(application: Application) : AndroidViewModel(application)
     }
 }
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun MembersScreen(viewModel: MembersViewModel = viewModel()) {
-    val members by viewModel.members.collectAsState()
+    val activeMembers by viewModel.members.collectAsState()
+    val archivedMembers by viewModel.archived.collectAsState()
     var editing by remember { mutableStateOf<Member?>(null) }
+    var query by remember { mutableStateOf("") }
+    var showArchive by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    val source = if (showArchive) archivedMembers else activeMembers
+    val members = remember(source, query) {
+        val q = query.trim()
+        if (q.isEmpty()) source
+        else source.filter { m -> listOf(m.name, m.phone, m.email, m.address).any { it.contains(q, ignoreCase = true) } }
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
@@ -176,7 +197,10 @@ fun MembersScreen(viewModel: MembersViewModel = viewModel()) {
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    SectionTitle(stringResource(R.string.members_directory), modifier = Modifier.weight(1f))
+                    SectionTitle(
+                        stringResource(if (showArchive) R.string.members_archived_title else R.string.members_directory),
+                        modifier = Modifier.weight(1f),
+                    )
                     IconButton(
                         onClick = { exportMembersCsv(context, members) },
                         enabled = members.isNotEmpty(),
@@ -186,10 +210,72 @@ fun MembersScreen(viewModel: MembersViewModel = viewModel()) {
                             contentDescription = stringResource(R.string.export_members),
                         )
                     }
+                    // Next to the download button: the archive, and back again.
+                    IconButton(onClick = { showArchive = !showArchive; query = "" }) {
+                        Icon(
+                            if (showArchive) Icons.Filled.Person else Icons.Filled.Archive,
+                            contentDescription = stringResource(if (showArchive) R.string.members_view_active else R.string.members_view_archive),
+                            tint = if (showArchive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+
+            item {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.members_search)) },
+                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                    trailingIcon = {
+                        if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Filled.Close, contentDescription = null) }
+                    },
+                )
+            }
+            if (source.isNotEmpty()) {
+                item {
+                    AppleText(
+                        stringResource(if (showArchive) R.string.members_swipe_hint_archived else R.string.members_swipe_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
 
             items(members, key = { it.id }) { member ->
+                val dismissState = androidx.compose.material3.rememberSwipeToDismissBoxState(
+                    confirmValueChange = { value ->
+                        if (value == androidx.compose.material3.SwipeToDismissBoxValue.EndToStart) {
+                            viewModel.setArchived(member, archived = !showArchive)
+                            true
+                        } else false
+                    },
+                )
+                androidx.compose.material3.SwipeToDismissBox(
+                    state = dismissState,
+                    enableDismissFromStartToEnd = false,
+                    backgroundContent = {
+                        Box(
+                            Modifier.fillMaxSize().clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.primaryContainer).padding(horizontal = 20.dp),
+                            contentAlignment = Alignment.CenterEnd,
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                AppleText(
+                                    stringResource(if (showArchive) R.string.members_unarchive else R.string.members_archive),
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                )
+                                Icon(
+                                    if (showArchive) Icons.Filled.Unarchive else Icons.Filled.Archive,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.padding(start = 8.dp),
+                                )
+                            }
+                        }
+                    },
+                ) {
                 SectionCard {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -220,12 +306,19 @@ fun MembersScreen(viewModel: MembersViewModel = viewModel()) {
                         )
                     }
                 }
+                }
             }
 
             if (members.isEmpty()) {
                 item {
                     AppleText(
-                        stringResource(R.string.members_empty),
+                        stringResource(
+                            when {
+                                query.isNotBlank() -> R.string.members_no_match
+                                showArchive -> R.string.members_archived_empty
+                                else -> R.string.members_empty
+                            },
+                        ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }

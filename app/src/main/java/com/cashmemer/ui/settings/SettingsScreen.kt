@@ -285,7 +285,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         BackupScheduler.disable(app)
         store.resetToDefaults()
         GoogleAuth.signOut(activityContext, store)
-        com.cashmemer.audio.AppSounds.stopMusic()
+        // The music is not tied to the account, so signing out must not stop it.
         _message.value = str(R.string.msg_signed_out)
     }
 

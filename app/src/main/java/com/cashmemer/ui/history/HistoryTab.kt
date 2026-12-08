@@ -168,7 +168,7 @@ fun HistoryTab(viewModel: HistoryViewModel = viewModel()) {
                         onCheckedChange = { viewModel.selectAll(receipts.map { it.id }) },
                     )
                     AppleText(
-                        text = stringResource(R.string.action_select_all),
+                        text = stringResource(R.string.action_select_all) + " (${selected.size})",
                         modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.bodyLarge,
                     )

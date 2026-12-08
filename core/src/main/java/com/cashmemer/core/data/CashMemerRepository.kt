@@ -133,6 +133,7 @@ class CashMemerRepository private constructor(context: Context) {
                 val inserted = incoming.copy(id = insertedId)
                 bySyncId[inserted.syncId] = inserted
                 byLegacyId[inserted.id] = inserted
+                memberKey(inserted)?.let { byIdentity[it] = inserted }
                 changed++
             }
         }
@@ -143,11 +144,14 @@ class CashMemerRepository private constructor(context: Context) {
     suspend fun mergeMembers(remote: List<Member>): Int {
         val bySyncId = members.allOnce().associateBy { it.syncId }.toMutableMap()
         val byLegacyId = members.allOnce().associateBy { it.id }.toMutableMap()
+        // Last resort: the same person (name, phone, email) under a different id is the same member, not a new one.
+        val byIdentity = members.allOnce().mapNotNull { m -> memberKey(m)?.let { it to m } }.toMap().toMutableMap()
         var changed = 0
         for (incoming in remote) {
             if (incoming.syncId.isBlank()) continue
             val existing = bySyncId[incoming.syncId]
                 ?: incoming.id.takeIf { it > 0L }?.let { byLegacyId[it] }
+                ?: memberKey(incoming)?.let { byIdentity[it] }
             if (existing != null) {
                 if (incoming.updatedAt > existing.updatedAt) {
                     val merged = incoming.copy(id = existing.id, syncId = existing.syncId)
@@ -177,7 +181,38 @@ class CashMemerRepository private constructor(context: Context) {
 
     // ---- Members ------------------------------------------------------------
 
-    fun observeMembers(): Flow<List<Member>> = members.observeAll()
+    /** Members that are not archived: the directory and the pickers on receipts. */
+    fun observeMembers(): Flow<List<Member>> = members.observeActive()
+
+    fun observeArchivedMembers(): Flow<List<Member>> = members.observeArchived()
+
+    suspend fun setMemberArchived(id: Long, archived: Boolean) = members.setArchived(id, archived, System.currentTimeMillis())
+
+    private fun memberKey(m: Member): String? {
+        val name = m.name.trim().lowercase().replace(Regex("\\s+"), " ")
+        if (name.isEmpty()) return null
+        return name + "|" + m.phone.filter { it.isDigit() } + "|" + m.email.trim().lowercase()
+    }
+
+    /**
+     * Merges members that are the same person under different ids (same name, phone and email): receipts are
+     * moved to the one that is kept and the copies are removed. This repairs lists that grew on every sync.
+     */
+    suspend fun dedupeMembers(): Int {
+        var removed = 0
+        members.allOnce().groupBy { memberKey(it) ?: "#" + it.id }.values.filter { it.size > 1 }.forEach { group ->
+            val keep = group.minByOrNull { it.id } ?: return@forEach
+            val newest = group.maxByOrNull { it.updatedAt } ?: keep
+            val merged = newest.copy(id = keep.id, syncId = keep.syncId, createdAt = keep.createdAt, archived = group.all { it.archived })
+            if (merged != keep) members.upsert(merged)
+            group.filter { it.id != keep.id }.forEach { dup ->
+                receipts.reassignMember(dup.id, keep.id)
+                members.deleteById(dup.id)
+                removed++
+            }
+        }
+        return removed
+    }
 
     suspend fun saveMember(member: Member): Long = members.upsert(member.copy(updatedAt = System.currentTimeMillis()))
 
@@ -307,6 +342,7 @@ class CashMemerRepository private constructor(context: Context) {
                     .put("email", m.email)
                     .put("address", m.address)
                     .put("syncId", m.syncId)
+                    .put("archived", m.archived)
                     .put("photoUri", m.photoUri ?: JSONObject.NULL)
                     .put("createdAt", m.createdAt)
                     .put("updatedAt", m.updatedAt)
@@ -403,6 +439,7 @@ class CashMemerRepository private constructor(context: Context) {
                             Member(
                                 id = if (replace) o.optLong("id", 0L) else 0L,
                                 syncId = o.optString("syncId").ifBlank { java.util.UUID.randomUUID().toString() },
+                                archived = o.optBoolean("archived", false),
                                 photoUri = if (o.isNull("photoUri")) null else o.optString("photoUri").takeIf { it.isNotBlank() },
                                 createdAt = o.optLong("createdAt", System.currentTimeMillis()),
                                 updatedAt = o.optLong("updatedAt", System.currentTimeMillis()),

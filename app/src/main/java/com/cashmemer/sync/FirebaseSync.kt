@@ -93,6 +93,7 @@ object FirebaseSync {
             val remoteMembers = root.collection("members").get(Source.SERVER).await().toMembers()
             repository.mergeProducts(remoteProducts)
             repository.mergeMembers(remoteMembers)
+            repository.dedupeMembers()
             val membersNow = repository.allMembersOnce()
             val memberIdBySyncId = membersNow.associate { it.syncId to it.id }
             val memberSyncIdByLocalId = membersNow.associate { it.id to it.syncId }
@@ -142,6 +143,7 @@ object FirebaseSync {
             val remoteMembers = root.collection("members").get(Source.SERVER).await().toMembers()
             val productsApplied = repository.mergeProducts(remoteProducts)
             val membersApplied = repository.mergeMembers(remoteMembers)
+            repository.dedupeMembers()
             val membersNow = repository.allMembersOnce()
             val memberIdBySyncId = membersNow.associate { it.syncId to it.id }
             val memberSyncIdByLocalId = membersNow.associate { it.id to it.syncId }
@@ -200,6 +202,7 @@ object FirebaseSync {
             }
             // Do not clear local data until every cloud read has succeeded.
             repository.replaceAll(receipts, products, members)
+            repository.dedupeMembers()
             receipts.size + products.size + members.size
             }
         } finally {
@@ -368,6 +371,7 @@ object FirebaseSync {
         "photoUri" to photoUri,
         "createdAt" to createdAt,
         "updatedAt" to updatedAt,
+        "archived" to archived,
     )
 
     private fun QuerySnapshot.toReceipts(memberIdsBySyncId: Map<String, Long> = emptyMap()): List<Receipt> = documents.map { doc ->
@@ -498,6 +502,7 @@ object FirebaseSync {
             email = doc.str("email"),
             address = doc.str("address").ifBlank { doc.str("notes") },
             photoUri = doc.optString("photoUri"),
+            archived = doc.optBool("archived") ?: false,
             createdAt = doc.optTimestamp("createdAt")?.toDate()?.time ?: doc.long("createdAt"),
             updatedAt = doc.optTimestamp("updatedAt")?.toDate()?.time ?: doc.long("updatedAt").takeIf { it > 0L } ?: doc.long("createdAt"),
         )

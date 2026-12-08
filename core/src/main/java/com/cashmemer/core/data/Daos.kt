@@ -16,6 +16,10 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface ReceiptDao {
 
+    @Query("UPDATE receipts SET memberId = :to WHERE memberId = :from")
+    suspend fun reassignMember(from: Long, to: Long)
+
+
     @Query("SELECT * FROM receipts ORDER BY pinned DESC, createdAt DESC")
     fun observeAll(): Flow<List<Receipt>>
 
@@ -96,6 +100,18 @@ interface MemberDao {
 
     @Query("SELECT * FROM members ORDER BY name COLLATE NOCASE ASC")
     fun observeAll(): Flow<List<Member>>
+
+    @Query("SELECT * FROM members WHERE archived = 0 ORDER BY name COLLATE NOCASE ASC")
+    fun observeActive(): Flow<List<Member>>
+
+    @Query("SELECT * FROM members WHERE archived = 1 ORDER BY name COLLATE NOCASE ASC")
+    fun observeArchived(): Flow<List<Member>>
+
+    @Query("UPDATE members SET archived = :archived, updatedAt = :now WHERE id = :id")
+    suspend fun setArchived(id: Long, archived: Boolean, now: Long)
+
+    @Query("DELETE FROM members WHERE id = :id")
+    suspend fun deleteById(id: Long)
 
     @Query("SELECT * FROM members")
     suspend fun allOnce(): List<Member>

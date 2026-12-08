@@ -207,6 +207,8 @@ data class Member(
     @ColumnInfo(defaultValue = "0") val updatedAt: Long = createdAt,
     /** Stable cross-platform identity; numeric id remains the local Room key. */
     @ColumnInfo(defaultValue = "''") val syncId: String = UUID.randomUUID().toString(),
+    /** Hidden from the list and from receipts, but kept (and synced) so it can be brought back. */
+    @ColumnInfo(defaultValue = "0") val archived: Boolean = false,
 )
 
 /** One USD-base exchange rate row. */
