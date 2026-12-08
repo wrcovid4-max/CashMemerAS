@@ -133,7 +133,6 @@ class CashMemerRepository private constructor(context: Context) {
                 val inserted = incoming.copy(id = insertedId)
                 bySyncId[inserted.syncId] = inserted
                 byLegacyId[inserted.id] = inserted
-                memberKey(inserted)?.let { byIdentity[it] = inserted }
                 changed++
             }
         }
@@ -165,6 +164,7 @@ class CashMemerRepository private constructor(context: Context) {
                 val inserted = incoming.copy(id = insertedId)
                 bySyncId[inserted.syncId] = inserted
                 byLegacyId[inserted.id] = inserted
+                memberKey(inserted)?.let { byIdentity[it] = inserted }
                 changed++
             }
         }
