@@ -8,8 +8,8 @@ Create these Boolean parameters in the `cash-memer` Firebase project:
 
 | Parameter | Default | Purpose |
 |---|---:|---|
-| `cashmemer_christmas_decorations` | `true` | Enable/disable Christmas decorations |
-| `cashmemer_christmas_music` | `true` | Permit the Christmas soundtrack (the user's in-app sound preference still applies) |
+| `cashmemer_new_year_decorations` | `true` | Enable/disable the New Year theme (fireworks, 2027, Happy New Year) |
+| `cashmemer_holiday_music` | `true` | Permit the background song (the user's in-app sound preference still applies) |
 | `cashmemer_halloween_decorations` | `false` | Enable/disable Halloween decorations |
 | `cashmemer_halloween_sound_effects` | `false` | Permit Halloween sound effects |
 

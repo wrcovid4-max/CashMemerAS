@@ -7,7 +7,7 @@ import com.cashmemer.core.ui.theme.Holiday
 
 /**
  * Selects the seasonal launcher artwork without allowing a missing optional alias
- * to crash application startup. Christmas currently uses the normal app icon;
+ * to crash application startup. The New Year theme uses the normal app icon;
  * only the Halloween alias is switched on for Halloween.
  */
 object LauncherIcon {
@@ -25,7 +25,7 @@ object LauncherIcon {
             setEnabledSafely(pm, halloween, true)
             if (normalExists) setEnabledSafely(pm, normal, false)
         } else {
-            // Christmas has decorations, but no separate Christmas launcher alias.
+            // The New Year theme has decorations, but no separate launcher alias.
             // Keep LauncherNormal enabled so Android Studio and the launcher can
             // always resolve the standard launch component.
             if (normalExists) setEnabledSafely(pm, normal, true)

@@ -6,10 +6,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
-import com.cashmemer.ui.effects.ChristmasSnowfall
-import com.cashmemer.ui.effects.SantaReindeerFlyby
-import com.cashmemer.ui.effects.ChristmasDecor
-import com.cashmemer.ui.effects.SantaRopeDrop
+import com.cashmemer.ui.effects.NewYearDecor
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Box
@@ -56,9 +53,9 @@ class MainActivity : AppCompatActivity() {
         setContent {
             val settings by settingsFlow.collectAsState(initial = AppSettings())
             val remoteFlags by app.remoteFeatureConfig.flags.collectAsState()
-            LaunchedEffect(settings.appSounds, remoteFlags.christmasMusic) {
+            LaunchedEffect(settings.appSounds, remoteFlags.holidayMusic) {
                 AppSounds.enabled = settings.appSounds
-                if (Holiday.CHRISTMAS_MUSIC && settings.appSounds) {
+                if (Holiday.HOLIDAY_MUSIC && settings.appSounds) {
                     AppSounds.startMusic(this@MainActivity)
                 } else {
                     AppSounds.stopMusic()
@@ -80,12 +77,7 @@ class MainActivity : AppCompatActivity() {
                             CashMemerApp(settings = settings)
                         }
                     }
-                    if (remoteFlags.christmasDecorations) ChristmasSnowfall()
-                    if (remoteFlags.christmasDecorations) SantaReindeerFlyby()
-                    if (remoteFlags.christmasDecorations) ChristmasDecor()
-                    if (remoteFlags.christmasDecorations && LocalConfiguration.current.screenWidthDp >= 600) {
-                        SantaRopeDrop()
-                    }
+                    if (remoteFlags.newYearDecorations) NewYearDecor()
                 }
             }
         }
@@ -100,7 +92,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         lifecycleScope.launch {
             val settings = (application as CashMemerApplication).settingsStore.settings.first()
-            val shouldPlay = Holiday.CHRISTMAS_MUSIC && settings.appSounds
+            val shouldPlay = Holiday.HOLIDAY_MUSIC && settings.appSounds
             AppSounds.enabled = settings.appSounds
             if (shouldPlay) AppSounds.startMusic(this@MainActivity)
             else AppSounds.stopMusic()

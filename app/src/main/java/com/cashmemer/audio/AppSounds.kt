@@ -34,7 +34,7 @@ object AppSounds {
 
     @Synchronized
     fun startMusic(context: Context) {
-        if (!enabled || !Holiday.CHRISTMAS_MUSIC) return
+        if (!enabled || !Holiday.HOLIDAY_MUSIC) return
 
         val player = music ?: runCatching {
             val trackId = context.resources.getIdentifier(
@@ -77,7 +77,7 @@ object AppSounds {
 
     @Synchronized
     fun resumeMusic() {
-        if (!enabled || !Holiday.CHRISTMAS_MUSIC) return
+        if (!enabled || !Holiday.HOLIDAY_MUSIC) return
         val player = music ?: return
         runCatching { if (!player.isPlaying) player.start() }.onFailure {
             if (music === player) music = null
@@ -96,7 +96,7 @@ object AppSounds {
     }
 
     fun play(context: Context, kind: Kind) {
-        // Keep the old Halloween one-shots out of the Christmas theme.
+        // Keep the old Halloween one-shots out of the New Year theme.
         if (!enabled || !Holiday.HALLOWEEN_SOUND_EFFECTS) return
         val current = pool ?: createPool(context).also { pool = it }
         ids[kind]?.let { id ->

@@ -15,8 +15,8 @@ import kotlinx.coroutines.flow.asStateFlow
 /** Server-controlled presentation switches. No executable code is downloaded. */
 object RemoteFeatureConfig {
     data class Flags(
-        val christmasDecorations: Boolean = true,
-        val christmasMusic: Boolean = true,
+        val newYearDecorations: Boolean = true,
+        val holidayMusic: Boolean = true,
         val halloweenDecorations: Boolean = false,
         val halloweenSoundEffects: Boolean = false,
     )
@@ -42,8 +42,8 @@ object RemoteFeatureConfig {
             )
             config.setDefaultsAsync(
                 mapOf(
-                    KEY_CHRISTMAS_DECORATIONS to true,
-                    KEY_CHRISTMAS_MUSIC to true,
+                    KEY_NEW_YEAR_DECORATIONS to true,
+                    KEY_HOLIDAY_MUSIC to true,
                     KEY_HALLOWEEN_DECORATIONS to false,
                     KEY_HALLOWEEN_SOUND_EFFECTS to false,
                 )
@@ -66,20 +66,20 @@ object RemoteFeatureConfig {
 
     private fun applyValues(config: FirebaseRemoteConfig) {
         val next = Flags(
-            christmasDecorations = config.getBoolean(KEY_CHRISTMAS_DECORATIONS),
-            christmasMusic = config.getBoolean(KEY_CHRISTMAS_MUSIC),
+            newYearDecorations = config.getBoolean(KEY_NEW_YEAR_DECORATIONS),
+            holidayMusic = config.getBoolean(KEY_HOLIDAY_MUSIC),
             halloweenDecorations = config.getBoolean(KEY_HALLOWEEN_DECORATIONS),
             halloweenSoundEffects = config.getBoolean(KEY_HALLOWEEN_SOUND_EFFECTS),
         )
-        Holiday.CHRISTMAS_DECORATIONS = next.christmasDecorations
-        Holiday.CHRISTMAS_MUSIC = next.christmasMusic
+        Holiday.NEW_YEAR_DECORATIONS = next.newYearDecorations
+        Holiday.HOLIDAY_MUSIC = next.holidayMusic
         Holiday.HALLOWEEN_DECORATIONS = next.halloweenDecorations
         Holiday.HALLOWEEN_SOUND_EFFECTS = next.halloweenSoundEffects
         mutableFlags.value = next
     }
 
-    private const val KEY_CHRISTMAS_DECORATIONS = "cashmemer_christmas_decorations"
-    private const val KEY_CHRISTMAS_MUSIC = "cashmemer_christmas_music"
+    private const val KEY_NEW_YEAR_DECORATIONS = "cashmemer_new_year_decorations"
+    private const val KEY_HOLIDAY_MUSIC = "cashmemer_holiday_music"
     private const val KEY_HALLOWEEN_DECORATIONS = "cashmemer_halloween_decorations"
     private const val KEY_HALLOWEEN_SOUND_EFFECTS = "cashmemer_halloween_sound_effects"
 }

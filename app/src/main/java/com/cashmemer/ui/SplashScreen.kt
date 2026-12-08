@@ -45,17 +45,6 @@ fun SplashScreen() {
                     contentDescription = stringResource(R.string.app_name),
                     modifier = Modifier.size(144.dp),
                 )
-                if (Holiday.CHRISTMAS_DECORATIONS) {
-                    androidx.compose.foundation.Canvas(Modifier.size(width = 126.dp, height = 20.dp)) {
-                        val cap = Path().apply {
-                            moveTo(size.width * 0.04f, size.height * 0.72f)
-                            quadraticTo(size.width * 0.50f, size.height * 0.02f, size.width * 0.96f, size.height * 0.72f)
-                            quadraticTo(size.width * 0.50f, size.height * 0.52f, size.width * 0.04f, size.height * 0.72f)
-                            close()
-                        }
-                        drawPath(cap, Color.White)
-                    }
-                }
             }
             Spacer(Modifier.height(20.dp))
             AppleText(
