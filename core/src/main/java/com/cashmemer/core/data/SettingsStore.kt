@@ -41,6 +41,8 @@ data class AppSettings(
     /** When on, the signature pad ignores touches so it can't be marked by accident. */
     val signatureLocked: Boolean = false,
     val defaultSignatureBase64: String? = null,
+    /** When the default signature last changed on any device; decides which copy wins when signed in on two phones. */
+    val signatureUpdatedAt: Long = 0L,
     val autoPrint: Boolean = false,
     val showPage1: Boolean = true,
     val showPage2: Boolean = true,
@@ -102,6 +104,7 @@ class SettingsStore(private val context: Context) {
         val SAVE_SIGNATURE = booleanPreferencesKey("save_signature")
         val SIGNATURE_LOCKED = booleanPreferencesKey("signature_locked")
         val DEFAULT_SIGNATURE = stringPreferencesKey("default_signature")
+        val SIGNATURE_UPDATED_AT = longPreferencesKey("signature_updated_at")
         val AUTO_PRINT = booleanPreferencesKey("auto_print")
         val SHOW_PAGE_1 = booleanPreferencesKey("show_page_1")
         val SHOW_PAGE_2 = booleanPreferencesKey("show_page_2")
@@ -184,6 +187,7 @@ class SettingsStore(private val context: Context) {
         saveSignature = this[Keys.SAVE_SIGNATURE] ?: true,
         signatureLocked = this[Keys.SIGNATURE_LOCKED] ?: false,
         defaultSignatureBase64 = this[Keys.DEFAULT_SIGNATURE],
+        signatureUpdatedAt = this[Keys.SIGNATURE_UPDATED_AT] ?: 0L,
         autoPrint = this[Keys.AUTO_PRINT] ?: false,
         showPage1 = this[Keys.SHOW_PAGE_1] ?: true,
         showPage2 = this[Keys.SHOW_PAGE_2] ?: true,
@@ -303,6 +307,16 @@ class SettingsStore(private val context: Context) {
         context.dataStore.edit { prefs ->
             if (base64 == null) prefs.remove(Keys.DEFAULT_SIGNATURE)
             else prefs[Keys.DEFAULT_SIGNATURE] = base64
+            prefs[Keys.SIGNATURE_UPDATED_AT] = System.currentTimeMillis()
+        }
+    }
+
+    /** Takes the signature that came from the cloud or a backup file, keeping its own timestamp. */
+    suspend fun applyRemoteSignature(base64: String, locked: Boolean?, updatedAt: Long) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.DEFAULT_SIGNATURE] = base64
+            prefs[Keys.SIGNATURE_UPDATED_AT] = updatedAt
+            if (locked != null) prefs[Keys.SIGNATURE_LOCKED] = locked
         }
     }
 

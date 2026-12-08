@@ -152,7 +152,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun exportTo(uri: Uri) = launch {
         val app = getApplication<Application>()
         runCatching {
-            val json = repository.exportJson()
+            val json = com.cashmemer.backup.BackupExtras.attach(app, repository.exportJson())
             app.contentResolver.openOutputStream(uri)?.use { it.write(json.toByteArray()) }
                 ?: error(str(R.string.msg_file_write_failed))
         }
@@ -168,7 +168,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                 it.readBytes().decodeToString()
             } ?: error(str(R.string.msg_file_read_failed))
         }
-            .mapCatching { json -> repository.importJson(json).getOrThrow() }
+            .mapCatching { json -> repository.importJson(json).getOrThrow().also { com.cashmemer.backup.BackupExtras.restore(app, json) } }
             .onSuccess { _message.value = str(R.string.msg_restored_records, it) }
             .onFailure { _message.value = FriendlyError.message(getApplication<Application>(), it, R.string.msg_restore_failed) }
     }
@@ -347,7 +347,13 @@ fun SettingsScreen(
     // The result of Sync, Restore and Back up used to be the last line of this long list, far below the buttons,
     // so pressing them looked like nothing happened. It now floats at the bottom of the screen wherever you are.
     androidx.compose.runtime.LaunchedEffect(message) {
-        if (message != null) { kotlinx.coroutines.delay(12_000); viewModel.consumeMessage() }
+        // Short for good news, longer for problems that need reading. The OK button closes it at once.
+        val text = message
+        if (text != null) {
+            val bad = text.contains("(") && text.contains("Exception") || text.contains("fail", true) || text.contains("couldn", true) || text.contains("expired", true)
+            kotlinx.coroutines.delay(if (bad) 10_000L else 3_000L)
+            viewModel.consumeMessage()
+        }
     }
     androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
     LazyColumn(

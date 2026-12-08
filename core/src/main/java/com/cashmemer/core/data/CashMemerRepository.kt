@@ -264,6 +264,13 @@ class CashMemerRepository private constructor(context: Context) {
                     .put("annotations", JSONArray(r.annotationsJson))
                     .put("pinned", r.pinned)
                     .put("createdAt", r.createdAt)
+                    // Added so a file backup keeps everything a receipt holds, including the digital signature.
+                    .put("memberId", r.memberId ?: JSONObject.NULL)
+                    .put("extraFees", r.extraFees)
+                    .put("taxBreakdownJson", r.taxBreakdownJson)
+                    .put("signatureBase64", r.signatureBase64 ?: JSONObject.NULL)
+                    .put("splitJson", r.splitJson)
+                    .put("updatedAt", r.updatedAt)
             )
         }
         root.put("receipts", receiptArray)
@@ -284,6 +291,8 @@ class CashMemerRepository private constructor(context: Context) {
                     .put("unit", p.unit)
                     .put("archived", p.archived)
                     .put("inPriceList", p.inPriceList)
+                    .put("syncId", p.syncId)
+                    .put("updatedAt", p.updatedAt)
             )
         }
         root.put("products", productArray)
@@ -297,6 +306,10 @@ class CashMemerRepository private constructor(context: Context) {
                     .put("phone", m.phone)
                     .put("email", m.email)
                     .put("address", m.address)
+                    .put("syncId", m.syncId)
+                    .put("photoUri", m.photoUri ?: JSONObject.NULL)
+                    .put("createdAt", m.createdAt)
+                    .put("updatedAt", m.updatedAt)
             )
         }
         root.put("members", memberArray)
@@ -321,6 +334,13 @@ class CashMemerRepository private constructor(context: Context) {
                         val o = arr.getJSONObject(i)
                         receipts.insert(
                             Receipt(
+                                id = if (replace) o.optLong("id", 0L) else 0L,
+                                memberId = if (replace && !o.isNull("memberId") && o.has("memberId")) o.optLong("memberId") else null,
+                                extraFees = o.optDouble("extraFees", 0.0),
+                                taxBreakdownJson = o.optString("taxBreakdownJson").ifBlank { "[]" },
+                                signatureBase64 = if (o.isNull("signatureBase64")) null else o.optString("signatureBase64").takeIf { it.isNotBlank() },
+                                splitJson = o.optString("splitJson"),
+                                updatedAt = o.optLong("updatedAt", 0L),
                                 placeName = o.optString("placeName"),
                                 locationAddress = o.optString("locationAddress"),
                                 customerName = o.optString("customerName"),
@@ -357,6 +377,9 @@ class CashMemerRepository private constructor(context: Context) {
                         val o = arr.getJSONObject(i)
                         products.upsert(
                             Product(
+                                id = if (replace) o.optLong("id", 0L) else 0L,
+                                syncId = o.optString("syncId").ifBlank { java.util.UUID.randomUUID().toString() },
+                                updatedAt = o.optLong("updatedAt", System.currentTimeMillis()),
                                 name = o.optString("name"),
                                 barcode = o.optString("barcode"),
                                 brand = o.optString("brand"),
@@ -378,6 +401,11 @@ class CashMemerRepository private constructor(context: Context) {
                         val o = arr.getJSONObject(i)
                         members.upsert(
                             Member(
+                                id = if (replace) o.optLong("id", 0L) else 0L,
+                                syncId = o.optString("syncId").ifBlank { java.util.UUID.randomUUID().toString() },
+                                photoUri = if (o.isNull("photoUri")) null else o.optString("photoUri").takeIf { it.isNotBlank() },
+                                createdAt = o.optLong("createdAt", System.currentTimeMillis()),
+                                updatedAt = o.optLong("updatedAt", System.currentTimeMillis()),
                                 name = o.optString("name"),
                                 phone = o.optString("phone"),
                                 email = o.optString("email"),

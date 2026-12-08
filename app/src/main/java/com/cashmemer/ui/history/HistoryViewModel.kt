@@ -232,7 +232,7 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             val app = getApplication<Application>()
             runCatching {
-                val json = repository.exportJson()
+                val json = com.cashmemer.backup.BackupExtras.attach(app, repository.exportJson())
                 app.contentResolver.openOutputStream(uri)?.use { it.write(json.toByteArray()) }
                     ?: error(str(R.string.msg_file_write_failed))
             }
@@ -249,7 +249,7 @@ class HistoryViewModel(application: Application) : AndroidViewModel(application)
                     it.readBytes().decodeToString()
                 } ?: error(str(R.string.msg_file_read_failed))
             }
-                .mapCatching { json -> repository.importJson(json).getOrThrow() }
+                .mapCatching { json -> repository.importJson(json).getOrThrow().also { com.cashmemer.backup.BackupExtras.restore(app, json) } }
                 .onSuccess { _error.value = str(R.string.msg_restored_records, it) }
                 .onFailure { _error.value = FriendlyError.message(getApplication<Application>(), it, R.string.msg_restore_failed) }
         }

@@ -49,7 +49,7 @@ object BackupWriter {
                 context.getString(R.string.err_backup_folder_unwritable)
             }
 
-            val json = repository.exportJson()
+            val json = BackupExtras.attach(context, repository.exportJson())
             val now = System.currentTimeMillis()
             val name = fileNameFor(now)
 

@@ -12,6 +12,7 @@ import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.SetOptions
+import kotlinx.coroutines.flow.first
 import com.google.firebase.firestore.Source
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -167,7 +168,8 @@ object FirebaseSync {
             writeAll(db, root.collection("products"), products) { it.syncId to it.toMap() }
             writeAll(db, root.collection("members"), members) { it.syncId to it.toMap() }
             root.set(mapOf("lastSyncAt" to System.currentTimeMillis())).await()
-            applied + productsApplied + membersApplied + receipts.size + products.size + members.size
+            val signatureMoved = syncSignature(context, root)
+            applied + productsApplied + membersApplied + receipts.size + products.size + members.size + signatureMoved
             }
         } finally {
             syncMutex.unlock()
@@ -191,7 +193,9 @@ object FirebaseSync {
             // Read both the legacy/iOS cashMemos collection and current Android receipts.
             val memberIdsBySyncId = repository.allMembersOnce().associate { it.syncId to it.id }
             val receipts = fetchCloudReceipts(root, memberIdsBySyncId)
-            check(products.isNotEmpty() || members.isNotEmpty() || receipts.isNotEmpty()) {
+            // The default digital signature lives in settings, not in a receipt, so restore it too.
+            val signatureRestored = runCatching { syncSignature(context, root) }.getOrDefault(0)
+            check(products.isNotEmpty() || members.isNotEmpty() || receipts.isNotEmpty() || signatureRestored > 0) {
                 "No receipts, products, or members were found in this account's cloud backup"
             }
             // Do not clear local data until every cloud read has succeeded.
@@ -224,6 +228,40 @@ object FirebaseSync {
                 syncMutex.unlock()
             }
         }
+
+    /**
+     * Keeps the default digital signature (and its lock) the same on every device and through sign-out and
+     * sign-in. It is stored in `users/{uid}/profile/settings`. The newer copy wins; if only one side has it,
+     * it is copied to the other. Returns 1 when something was copied, else 0.
+     */
+    private suspend fun syncSignature(context: Context, root: com.google.firebase.firestore.DocumentReference): Int {
+        val store = com.cashmemer.core.data.SettingsStore(context)
+        val local = store.settings.first()
+        val ref = root.collection("profile").document("settings")
+        val snap = ref.get(Source.SERVER).await()
+        val remoteSig = snap.optString("defaultSignatureBase64")?.takeIf { it.isNotBlank() }
+        val remoteAt = snap.optLong("signatureUpdatedAt") ?: 0L
+        val remoteLocked = snap.optBool("signatureLocked")
+        val localSig = local.defaultSignatureBase64
+        return when {
+            remoteSig != null && (localSig == null || (remoteSig != localSig && remoteAt > local.signatureUpdatedAt)) -> {
+                store.applyRemoteSignature(remoteSig, remoteLocked ?: local.signatureLocked, remoteAt)
+                1
+            }
+            localSig != null && (remoteSig == null || (remoteSig != localSig && local.signatureUpdatedAt > remoteAt)) -> {
+                ref.set(
+                    mapOf(
+                        "defaultSignatureBase64" to localSig,
+                        "signatureLocked" to local.signatureLocked,
+                        "signatureUpdatedAt" to (local.signatureUpdatedAt.takeIf { it > 0L } ?: System.currentTimeMillis()),
+                    ),
+                    SetOptions.merge(),
+                ).await()
+                1
+            }
+            else -> 0
+        }
+    }
 
     /** Read legacy cashMemos and current receipts; prefer the newest copy per numeric receipt id. */
     private suspend fun fetchCloudReceipts(
