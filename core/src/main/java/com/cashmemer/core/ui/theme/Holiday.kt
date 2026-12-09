@@ -8,7 +8,7 @@ package com.cashmemer.core.ui.theme
  */
 object Holiday {
     @Volatile var HALLOWEEN_DECORATIONS: Boolean = false
-    @Volatile var NEW_YEAR_DECORATIONS: Boolean = true
+    @Volatile var NEW_YEAR_DECORATIONS: Boolean = false
     @Volatile var HALLOWEEN_SOUND_EFFECTS: Boolean = false
     /** The bundled background song (the same one used before), now part of the New Year theme. */
     @Volatile var HOLIDAY_MUSIC: Boolean = true
