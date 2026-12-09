@@ -77,7 +77,8 @@ class MainActivity : AppCompatActivity() {
                             CashMemerApp(settings = settings)
                         }
                     }
-                    if (remoteFlags.newYearDecorations) NewYearDecor()
+                    // Keep the splash screen clean; show the full New Year artwork only after it finishes.
+                    if (!showSplash && remoteFlags.newYearDecorations) NewYearDecor()
                 }
             }
         }
