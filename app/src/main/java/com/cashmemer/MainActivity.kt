@@ -81,14 +81,16 @@ class MainActivity : AppCompatActivity() {
                             CashMemerApp(settings = settings)
                         }
                     }
-                    // Christmas remains independently enabled; New Year artwork stays off by default.
-                    if (remoteFlags.christmasDecorations) ChristmasSnowfall()
-                    if (remoteFlags.christmasDecorations) SantaReindeerFlyby()
-                    if (remoteFlags.christmasDecorations) ChristmasDecor()
-                    if (remoteFlags.christmasDecorations && LocalConfiguration.current.screenWidthDp >= 600) {
+                    // Christmas until 29 December; the New Year artwork (kept in NewYearDecor.kt) takes over on 30 December.
+                    val newYearSeason = Holiday.isNewYearSeason()
+                    val christmas = remoteFlags.christmasDecorations && !newYearSeason
+                    if (christmas) ChristmasSnowfall()
+                    if (christmas) SantaReindeerFlyby()
+                    if (christmas) ChristmasDecor()
+                    if (christmas && LocalConfiguration.current.screenWidthDp >= 600) {
                         SantaRopeDrop()
                     }
-                    if (!showSplash && remoteFlags.newYearDecorations) NewYearDecor()
+                    if (!showSplash && remoteFlags.newYearDecorations && newYearSeason) NewYearDecor()
                 }
             }
         }

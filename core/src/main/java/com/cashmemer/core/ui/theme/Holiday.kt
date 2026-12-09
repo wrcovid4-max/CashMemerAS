@@ -8,7 +8,8 @@ package com.cashmemer.core.ui.theme
  */
 object Holiday {
     @Volatile var HALLOWEEN_DECORATIONS: Boolean = false
-    @Volatile var NEW_YEAR_DECORATIONS: Boolean = false
+    /** The New Year artwork is kept in the code and shows itself from 30 December (see [isNewYearSeason]). */
+    @Volatile var NEW_YEAR_DECORATIONS: Boolean = true
     @Volatile var CHRISTMAS_DECORATIONS: Boolean = true
     @Volatile var HALLOWEEN_SOUND_EFFECTS: Boolean = false
     /** The bundled Christmas background song. */
@@ -16,6 +17,10 @@ object Holiday {
     @Volatile var CHRISTMAS_MUSIC: Boolean = true
 
     val HALLOWEEN: Boolean get() = HALLOWEEN_DECORATIONS
-    val NEW_YEAR: Boolean get() = NEW_YEAR_DECORATIONS
-    val CHRISTMAS: Boolean get() = CHRISTMAS_DECORATIONS
+    /** New Year takes over from 30 December until 5 January; Christmas covers the time before it. */
+    fun isNewYearSeason(today: java.time.LocalDate = java.time.LocalDate.now()): Boolean =
+        (today.monthValue == 12 && today.dayOfMonth >= 30) || (today.monthValue == 1 && today.dayOfMonth <= 5)
+
+    val NEW_YEAR: Boolean get() = NEW_YEAR_DECORATIONS && isNewYearSeason()
+    val CHRISTMAS: Boolean get() = CHRISTMAS_DECORATIONS && !isNewYearSeason()
 }

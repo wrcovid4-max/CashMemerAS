@@ -687,6 +687,7 @@ private fun PageCanvas(
                 image = image,
                 dstOffset = IntOffset(frame.left.roundToInt(), frame.top.roundToInt()),
                 dstSize = IntSize(frame.width.roundToInt(), frame.height.roundToInt()),
+                filterQuality = androidx.compose.ui.graphics.FilterQuality.High, // smooth downscale instead of jagged text
             )
 
             // Search hits sit under the marks — they are a hint, not content.

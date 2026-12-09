@@ -90,8 +90,9 @@ object ReceiptPdfRenderer {
     private const val MARK = 11f
 
     private val navy = Color.rgb(0x1E, 0x3A, 0x6E)
-    private val cream = Color.rgb(0xF7, 0xF6, 0xF0)
-    private val pageGrey = Color.rgb(0xD5, 0xD4, 0xCC)
+    // Plain white paper (it used to be a cream tint with a grey margin).
+    private val cream = Color.WHITE
+    private val pageGrey = Color.WHITE
     private val muted = Color.rgb(0x6B, 0x6B, 0x6B)
     private val markGreen = Color.rgb(0x1B, 0x7F, 0x37)
     private val markRed = Color.rgb(0xC0, 0x27, 0x27)
@@ -100,6 +101,8 @@ object ReceiptPdfRenderer {
         color = colour
         textSize = size
         isAntiAlias = true
+        isSubpixelText = true
+        isLinearText = true // keep glyph outlines as vectors so they stay sharp when zoomed
         isFakeBoldText = true
     }
 
@@ -111,12 +114,16 @@ object ReceiptPdfRenderer {
         color = muted
         textSize = 13f
         isAntiAlias = true
+        isSubpixelText = true
+        isLinearText = true
         isFakeBoldText = true
     }
     private val footerSmall = Paint().apply {
         color = muted
         textSize = 12f
         isAntiAlias = true
+        isSubpixelText = true
+        isLinearText = true
     }
     private val footerPaint = bold(15.5f, muted)
     private val rulePaint = Paint().apply {

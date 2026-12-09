@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.asStateFlow
 /** Server-controlled presentation switches. No executable code is downloaded. */
 object RemoteFeatureConfig {
     data class Flags(
-        val newYearDecorations: Boolean = false,
+        val newYearDecorations: Boolean = true,
         val christmasDecorations: Boolean = true,
         val holidayMusic: Boolean = true,
         val halloweenDecorations: Boolean = false,
@@ -43,7 +43,7 @@ object RemoteFeatureConfig {
             )
             config.setDefaultsAsync(
                 mapOf(
-                    KEY_NEW_YEAR_DECORATIONS to false,
+                    KEY_NEW_YEAR_DECORATIONS to true,
                     KEY_CHRISTMAS_DECORATIONS to true,
                     KEY_HOLIDAY_MUSIC to true,
                     KEY_HALLOWEEN_DECORATIONS to false,

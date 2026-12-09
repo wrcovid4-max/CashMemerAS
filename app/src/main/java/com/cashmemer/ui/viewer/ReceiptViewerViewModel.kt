@@ -292,6 +292,6 @@ class ReceiptViewerViewModel(application: Application) : AndroidViewModel(applic
 
     private companion object {
         /** Wide enough to stay sharp when zoomed in on a phone. */
-        const val RENDER_WIDTH_PX = 1400
+        const val RENDER_WIDTH_PX = 1900 // sharper text on screen and when zoomed
     }
 }
