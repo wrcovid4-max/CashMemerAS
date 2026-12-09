@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.asStateFlow
 object RemoteFeatureConfig {
     data class Flags(
         val newYearDecorations: Boolean = false,
+        val christmasDecorations: Boolean = true,
         val holidayMusic: Boolean = true,
         val halloweenDecorations: Boolean = false,
         val halloweenSoundEffects: Boolean = false,
@@ -43,6 +44,7 @@ object RemoteFeatureConfig {
             config.setDefaultsAsync(
                 mapOf(
                     KEY_NEW_YEAR_DECORATIONS to false,
+                    KEY_CHRISTMAS_DECORATIONS to true,
                     KEY_HOLIDAY_MUSIC to true,
                     KEY_HALLOWEEN_DECORATIONS to false,
                     KEY_HALLOWEEN_SOUND_EFFECTS to false,
@@ -67,11 +69,13 @@ object RemoteFeatureConfig {
     private fun applyValues(config: FirebaseRemoteConfig) {
         val next = Flags(
             newYearDecorations = config.getBoolean(KEY_NEW_YEAR_DECORATIONS),
+            christmasDecorations = config.getBoolean(KEY_CHRISTMAS_DECORATIONS),
             holidayMusic = config.getBoolean(KEY_HOLIDAY_MUSIC),
             halloweenDecorations = config.getBoolean(KEY_HALLOWEEN_DECORATIONS),
             halloweenSoundEffects = config.getBoolean(KEY_HALLOWEEN_SOUND_EFFECTS),
         )
         Holiday.NEW_YEAR_DECORATIONS = next.newYearDecorations
+        Holiday.CHRISTMAS_DECORATIONS = next.christmasDecorations
         Holiday.HOLIDAY_MUSIC = next.holidayMusic
         Holiday.HALLOWEEN_DECORATIONS = next.halloweenDecorations
         Holiday.HALLOWEEN_SOUND_EFFECTS = next.halloweenSoundEffects
@@ -79,6 +83,7 @@ object RemoteFeatureConfig {
     }
 
     private const val KEY_NEW_YEAR_DECORATIONS = "cashmemer_new_year_decorations"
+    private const val KEY_CHRISTMAS_DECORATIONS = "cashmemer_christmas_decorations"
     private const val KEY_HOLIDAY_MUSIC = "cashmemer_holiday_music"
     private const val KEY_HALLOWEEN_DECORATIONS = "cashmemer_halloween_decorations"
     private const val KEY_HALLOWEEN_SOUND_EFFECTS = "cashmemer_halloween_sound_effects"
