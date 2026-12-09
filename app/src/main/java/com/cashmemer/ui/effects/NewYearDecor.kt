@@ -130,23 +130,23 @@ fun NewYearDecor() {
             }
         }
 
-        // ---- 2027: four big digits running up the whole left side ----
-        val digitStyle = TextStyle(fontSize = (0.44f * w).toSp(), fontWeight = FontWeight.Black, fontFamily = CinzelDecorative)
+        // ---- 2027: compact vertical lettering positioned just above the bottom tab bar ----
+        val digitStyle = TextStyle(fontSize = (0.14f * w).toSp(), fontWeight = FontWeight.Black, fontFamily = CinzelDecorative)
         val cx = 0.165f * w
         "2027".forEachIndexed { i, ch ->
             val d = measurer.measure(ch.toString(), digitStyle)
             val dw = d.size.width.toFloat()
             val dh = d.size.height.toFloat()
-            val cy = h * (0.87f - i * 0.25f)                      // 2 at the bottom, reading upwards
+            val cy = h * (0.84f - i * 0.045f)                    // compact stack, 2 at the bottom, reading upwards
             val colour = if (i < 2) Crimson else Purple
             drawCircle(
-                Brush.radialGradient(listOf(colour.copy(alpha = 0.28f), Color.Transparent), center = Offset(cx, cy), radius = 0.34f * w),
-                radius = 0.34f * w, center = Offset(cx, cy),
+                Brush.radialGradient(listOf(colour.copy(alpha = 0.28f), Color.Transparent), center = Offset(cx, cy), radius = 0.12f * w),
+                radius = 0.12f * w, center = Offset(cx, cy),
             )
             rotate(-90f, pivot = Offset(cx, cy)) {
                 scale(1.45f, 1f, pivot = Offset(cx, cy)) {          // stretch along the reading direction
                     val tl = Offset(cx - dw / 2, cy - dh / 2)
-                    drawText(d, color = Gold, topLeft = tl, alpha = 0.7f, drawStyle = Stroke(width = 0.006f * w))
+                    drawText(d, color = Gold, topLeft = tl, alpha = 0.7f, drawStyle = Stroke(width = 0.0025f * w))
                     drawText(
                         d,
                         brush = Brush.linearGradient(listOf(Purple, Crimson, Purple), start = Offset(0f, tl.y), end = Offset(0f, tl.y + dh)),
