@@ -59,7 +59,7 @@ class MainActivity : AppCompatActivity() {
             val remoteFlags by app.remoteFeatureConfig.flags.collectAsState()
             LaunchedEffect(settings.appSounds, remoteFlags.holidayMusic) {
                 AppSounds.enabled = settings.appSounds
-                if (Holiday.HOLIDAY_MUSIC && settings.appSounds) {
+                if (Holiday.CHRISTMAS_MUSIC && settings.appSounds) {
                     AppSounds.startMusic(this@MainActivity)
                 } else {
                     AppSounds.stopMusic()
@@ -103,7 +103,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         lifecycleScope.launch {
             val settings = (application as CashMemerApplication).settingsStore.settings.first()
-            val shouldPlay = Holiday.HOLIDAY_MUSIC && settings.appSounds
+            val shouldPlay = Holiday.CHRISTMAS_MUSIC && settings.appSounds
             AppSounds.enabled = settings.appSounds
             if (shouldPlay) AppSounds.startMusic(this@MainActivity)
             else AppSounds.stopMusic()
