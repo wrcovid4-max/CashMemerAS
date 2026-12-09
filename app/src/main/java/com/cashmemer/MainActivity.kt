@@ -7,6 +7,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import com.cashmemer.ui.effects.NewYearDecor
+import com.cashmemer.ui.effects.ChristmasSnowfall
+import com.cashmemer.ui.effects.SantaReindeerFlyby
+import com.cashmemer.ui.effects.ChristmasDecor
+import com.cashmemer.ui.effects.SantaRopeDrop
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Box
@@ -77,7 +81,13 @@ class MainActivity : AppCompatActivity() {
                             CashMemerApp(settings = settings)
                         }
                     }
-                    // Keep the splash screen clean; show the full New Year artwork only after it finishes.
+                    // Christmas remains independently enabled; New Year artwork stays off by default.
+                    if (remoteFlags.christmasDecorations) ChristmasSnowfall()
+                    if (remoteFlags.christmasDecorations) SantaReindeerFlyby()
+                    if (remoteFlags.christmasDecorations) ChristmasDecor()
+                    if (remoteFlags.christmasDecorations && LocalConfiguration.current.screenWidthDp >= 600) {
+                        SantaRopeDrop()
+                    }
                     if (!showSplash && remoteFlags.newYearDecorations) NewYearDecor()
                 }
             }
