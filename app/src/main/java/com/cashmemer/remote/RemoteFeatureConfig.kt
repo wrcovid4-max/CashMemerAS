@@ -77,6 +77,7 @@ object RemoteFeatureConfig {
         Holiday.NEW_YEAR_DECORATIONS = next.newYearDecorations
         Holiday.CHRISTMAS_DECORATIONS = next.christmasDecorations
         Holiday.HOLIDAY_MUSIC = next.holidayMusic
+        Holiday.CHRISTMAS_MUSIC = next.holidayMusic
         Holiday.HALLOWEEN_DECORATIONS = next.halloweenDecorations
         Holiday.HALLOWEEN_SOUND_EFFECTS = next.halloweenSoundEffects
         mutableFlags.value = next
