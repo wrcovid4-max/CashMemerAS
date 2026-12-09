@@ -25,7 +25,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.sp
-import com.cashmemer.ui.effects.CinzelDecorative
 import com.cashmemer.ui.effects.GreatVibes
 import com.cashmemer.R
 import com.cashmemer.core.ui.theme.Holiday
@@ -79,20 +78,6 @@ fun SplashScreen() {
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(horizontal = 24.dp),
             )
-            if (Holiday.NEW_YEAR) {
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    text = "2027",
-                    style = TextStyle(
-                        fontFamily = CinzelDecorative,
-                        fontWeight = FontWeight.Black,
-                        fontSize = 60.sp,
-                        letterSpacing = 8.sp,
-                        brush = Brush.linearGradient(listOf(Color(0xFF9B0030), Color(0xFFE0A030), Color(0xFF6A00A0))),
-                        shadow = Shadow(Color(0xFFE0A030).copy(alpha = 0.5f), blurRadius = 16f),
-                    ),
-                )
-            }
         }
     }
 }
