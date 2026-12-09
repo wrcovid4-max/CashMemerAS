@@ -131,7 +131,7 @@ fun NewYearDecor() {
         }
 
         // ---- 2027: compact vertical lettering positioned just above the bottom tab bar ----
-        val digitStyle = TextStyle(fontSize = (0.41f * w).toSp(), fontWeight = FontWeight.Black, fontFamily = CinzelDecorative)
+        val digitStyle = TextStyle(fontSize = (0.39f * w).toSp(), fontWeight = FontWeight.Black, fontFamily = CinzelDecorative)
         val cx = 0.165f * w
         "2027".forEachIndexed { i, ch ->
             val d = measurer.measure(ch.toString(), digitStyle)
