@@ -251,7 +251,7 @@ object FirebaseSync {
             // An older Android build kept it in a sub-document; read that once so nothing is lost.
             val old = runCatching { root.collection("profile").document("settings").get(Source.SERVER).await() }.getOrNull()
             remoteSig = old?.optString("defaultSignatureBase64")?.takeIf { it.isNotBlank() }
-            if (remoteSig != null) { remoteAt = old.optLong("signatureUpdatedAt") ?: 0L; remoteLocked = old.optBool("signatureLocked") }
+            if (remoteSig != null && old != null) { remoteAt = old.optLong("signatureUpdatedAt") ?: 0L; remoteLocked = old.optBool("signatureLocked") }
         }
         val localSig = local.defaultSignatureBase64
         return when {
