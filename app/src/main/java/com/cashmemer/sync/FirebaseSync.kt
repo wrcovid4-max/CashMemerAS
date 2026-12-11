@@ -117,7 +117,8 @@ object FirebaseSync {
             }
             writeAll(db, root.collection("products"), products) { it.syncId to it.toMap() }
             writeAll(db, root.collection("members"), members) { it.syncId to it.toMap() }
-            root.set(mapOf("lastSyncAt" to System.currentTimeMillis())).await()
+            // merge: the user document also holds iOS preferences, the account name and photo; replacing it would erase them
+            root.set(mapOf("lastSyncAt" to System.currentTimeMillis()), SetOptions.merge()).await()
             receipts.size + products.size + members.size
             }
         } finally {
@@ -169,7 +170,8 @@ object FirebaseSync {
             }
             writeAll(db, root.collection("products"), products) { it.syncId to it.toMap() }
             writeAll(db, root.collection("members"), members) { it.syncId to it.toMap() }
-            root.set(mapOf("lastSyncAt" to System.currentTimeMillis())).await()
+            // merge: the user document also holds iOS preferences, the account name and photo; replacing it would erase them
+            root.set(mapOf("lastSyncAt" to System.currentTimeMillis()), SetOptions.merge()).await()
             val signatureMoved = syncSignature(context, root)
             applied + productsApplied + membersApplied + receipts.size + products.size + members.size + signatureMoved
             }
@@ -233,18 +235,24 @@ object FirebaseSync {
         }
 
     /**
-     * Keeps the default digital signature (and its lock) the same on every device and through sign-out and
-     * sign-in. It is stored in `users/{uid}/profile/settings`. The newer copy wins; if only one side has it,
-     * it is copied to the other. Returns 1 when something was copied, else 0.
+     * Keeps the default digital signature (and its lock) the same on every device and through sign-out and sign-in.
+     * It lives on the user document itself (`users/{uid}`), under the same `defaultSignatureBase64` key and with the
+     * same `settingsUpdatedAt` timestamp the iOS app uses, so a signature drawn on either platform shows up on the
+     * other. The newer copy wins; if only one side has it, it is copied across. Returns 1 when something was copied.
      */
     private suspend fun syncSignature(context: Context, root: com.google.firebase.firestore.DocumentReference): Int {
         val store = com.cashmemer.core.data.SettingsStore(context)
         val local = store.settings.first()
-        val ref = root.collection("profile").document("settings")
-        val snap = ref.get(Source.SERVER).await()
-        val remoteSig = snap.optString("defaultSignatureBase64")?.takeIf { it.isNotBlank() }
-        val remoteAt = snap.optLong("signatureUpdatedAt") ?: 0L
-        val remoteLocked = snap.optBool("signatureLocked")
+        val snap = root.get(Source.SERVER).await()
+        var remoteSig = snap.optString("defaultSignatureBase64")?.takeIf { it.isNotBlank() }
+        var remoteAt = snap.optLong("settingsUpdatedAt") ?: 0L
+        var remoteLocked = snap.optBool("signatureLocked")
+        if (remoteSig == null) {
+            // An older Android build kept it in a sub-document; read that once so nothing is lost.
+            val old = runCatching { root.collection("profile").document("settings").get(Source.SERVER).await() }.getOrNull()
+            remoteSig = old?.optString("defaultSignatureBase64")?.takeIf { it.isNotBlank() }
+            if (remoteSig != null) { remoteAt = old.optLong("signatureUpdatedAt") ?: 0L; remoteLocked = old.optBool("signatureLocked") }
+        }
         val localSig = local.defaultSignatureBase64
         return when {
             remoteSig != null && (localSig == null || (remoteSig != localSig && remoteAt > local.signatureUpdatedAt)) -> {
@@ -252,12 +260,9 @@ object FirebaseSync {
                 1
             }
             localSig != null && (remoteSig == null || (remoteSig != localSig && local.signatureUpdatedAt > remoteAt)) -> {
-                ref.set(
-                    mapOf(
-                        "defaultSignatureBase64" to localSig,
-                        "signatureLocked" to local.signatureLocked,
-                        "signatureUpdatedAt" to (local.signatureUpdatedAt.takeIf { it > 0L } ?: System.currentTimeMillis()),
-                    ),
+                val stamp = local.signatureUpdatedAt.takeIf { it > 0L } ?: System.currentTimeMillis()
+                root.set(
+                    mapOf("defaultSignatureBase64" to localSig, "signatureLocked" to local.signatureLocked, "settingsUpdatedAt" to stamp),
                     SetOptions.merge(),
                 ).await()
                 1
