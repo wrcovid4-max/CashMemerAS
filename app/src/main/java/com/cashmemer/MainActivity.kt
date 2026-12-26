@@ -59,7 +59,7 @@ class MainActivity : AppCompatActivity() {
             val remoteFlags by app.remoteFeatureConfig.flags.collectAsState()
             LaunchedEffect(settings.appSounds, remoteFlags.holidayMusic) {
                 AppSounds.enabled = settings.appSounds
-                if (Holiday.CHRISTMAS_MUSIC && settings.appSounds) {
+                if (Holiday.CHRISTMAS_SONG && settings.appSounds) {
                     AppSounds.startMusic(this@MainActivity)
                 } else {
                     AppSounds.stopMusic()
@@ -81,7 +81,7 @@ class MainActivity : AppCompatActivity() {
                             CashMemerApp(settings = settings)
                         }
                     }
-                    // Christmas until 29 December; the New Year artwork (kept in NewYearDecor.kt) takes over on 30 December.
+                    // Christmas until 25 December; the New Year artwork (kept in NewYearDecor.kt) takes over on 26 December.
                     val newYearSeason = Holiday.isNewYearSeason()
                     val christmas = remoteFlags.christmasDecorations && !newYearSeason
                     if (christmas) ChristmasSnowfall()
@@ -105,7 +105,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         lifecycleScope.launch {
             val settings = (application as CashMemerApplication).settingsStore.settings.first()
-            val shouldPlay = Holiday.CHRISTMAS_MUSIC && settings.appSounds
+            val shouldPlay = Holiday.CHRISTMAS_SONG && settings.appSounds
             AppSounds.enabled = settings.appSounds
             if (shouldPlay) AppSounds.startMusic(this@MainActivity)
             else AppSounds.stopMusic()

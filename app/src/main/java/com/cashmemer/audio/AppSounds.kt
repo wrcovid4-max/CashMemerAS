@@ -34,7 +34,7 @@ object AppSounds {
 
     @Synchronized
     fun startMusic(context: Context) {
-        if (!enabled || !Holiday.CHRISTMAS_MUSIC) return
+        if (!enabled || !Holiday.CHRISTMAS_SONG) return
 
         val player = music ?: runCatching {
             val trackId = context.resources.getIdentifier(
